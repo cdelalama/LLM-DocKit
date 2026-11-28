@@ -1,4 +1,4 @@
-<!-- doc-version: 4.27.0 -->
+<!-- doc-version: 4.28.0 -->
 # Versioning Rules
 
 ## Version Format

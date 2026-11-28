@@ -1,3 +1,12 @@
+## 2026-11-28 - Session-start backlog 4.28.0
+
+Author: Claude Code (claude-opus-5-5). Independent reviewer: Codex (account
+carlos@lamanoriega.com, gpt-6-sol), read-only. R1 NO-GO: a Microsoft Store python3
+alias could abort the hook under set -e; Git 2.35 made clean projects report unknown
+coverage; the block ignored closed, legacy and residue counts. R2 NO-GO: JSON omitted a
+closed current checkout. All applied; R3 GO. The drain command itself is ForgeOS 0.50.3
+(reviewed separately, code R6 GO).
+
 ## 2026-11-27 - Failure-learning source 4.26.0
 
 Independent Claude `claude-opus-5-5`/high reviewed the exact DocKit source in

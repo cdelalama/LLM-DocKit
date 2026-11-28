@@ -48,7 +48,13 @@ def ok(root, *args):
 
 def worktrees(root):
     rows, row = [], {}
-    for field in git(root, 'worktree', 'list', '--porcelain', '-z').split('\0'):
+    # -z (Git 2.36+) keeps unusual path names exact; older Git (e.g. 2.35 on Windows) only has
+    # newline-separated porcelain, which is enough for counting candidates.
+    try:
+        text, sep = git(root, 'worktree', 'list', '--porcelain', '-z'), '\0'
+    except RuntimeError:
+        text, sep = git(root, 'worktree', 'list', '--porcelain'), '\n'
+    for field in text.split(sep):
         if not field:
             if row:
                 rows.append(row); row = {}
@@ -183,13 +189,17 @@ def emit(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project', default='.')
-    root = Path(parser.parse_args().project).resolve()
+    parser.add_argument('--json', action='store_true', help='print counts by kind and coverage (for the SessionStart backlog line)')
+    args = parser.parse_args()
+    root = Path(args.project).resolve()
     limits, candidates, primary, current = [], [], None, root
+    git_complete = True
     try:
         current = Path(git(root, 'rev-parse', '--show-toplevel').strip()).resolve()
         candidates, primary = git_candidates(root, current)
     except (RuntimeError, OSError, ValueError, IndexError, KeyError) as error:
         limits.append('Git leftover coverage unknown (%s)' % error)
+        git_complete = False
     residue = []
     try:
         residue = residue_files(root)
@@ -202,7 +212,7 @@ def main():
     new, legacy, self_closed = [], 0, False
     for ident, item in sorted((data or {}).get('items', {}).items()):
         try:
-            if item['record']['state'] != 'closed' or item.get('phase') == 'retired':
+            if item['record']['state'] != 'closed' or item.get('phase') in ('retired', 'checkout-retired'):
                 continue
             if Path(item['path']).resolve() == current and current != primary:
                 self_closed = True  # A session cannot remove the checkout it runs in.
@@ -212,6 +222,15 @@ def main():
                 legacy += 1
         except (KeyError, TypeError, OSError):
             limits.append('ledger item %s unreadable' % ident)
+    if args.json:
+        kinds = [c.split(':', 1)[0] + (':' + c.split(':', 1)[1].split('/', 1)[0] if c.startswith('branch:') else '') for c in candidates]
+        emit(json.dumps({'project': root.name, 'worktrees': kinds.count('worktree'),
+                         'local_branches': kinds.count('branch:heads'), 'origin_branches': kinds.count('branch:remotes'),
+                         'closed_unretired': len(new), 'legacy_closed': legacy, 'residue_files': len(residue),
+                         'current_checkout_closed': self_closed,
+                         'coverage': 'partial' if limits else 'complete',
+                         'git_coverage': 'complete' if git_complete else 'unknown', 'limits': limits}))
+        return 1 if new else (3 if candidates or legacy or residue or limits or self_closed else 0)
     hint = 'retire with task-workspace retire --project %s --task ID (or retire-branches)' % root.name
     left = []
     if residue:

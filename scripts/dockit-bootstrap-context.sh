@@ -342,6 +342,54 @@ Parent-owned work: read docs/llm/WORK_INDEX.md and the relevant docs/llm/work re
   - Use the installed task-workspace status command for live locations when available."
 fi
 
+# Backlog drain at session start (Home Infra residue protocol, Carlos 2026-11-28).
+# Orientation only: a bounded read-only count. Nothing here mutates, blocks or can abort
+# the hook: every step tolerates failure (set -e is active) and prints nothing when the
+# host cannot count (no working python3, old tools) so clean sessions see no noise.
+if [ -f "$PROJECT_ROOT/scripts/dockit-leftovers.py" ] && command -v timeout >/dev/null 2>&1         && python3 -I -c 'import json, socket' >/dev/null 2>&1; then
+    BACKLOG_JSON=$(timeout 5 python3 -I "$PROJECT_ROOT/scripts/dockit-leftovers.py" --project "$PROJECT_ROOT" --json 2>/dev/null | tail -n 1) || BACKLOG_JSON=""
+    BACKLOG_TEXT=$(printf '%s' "$BACKLOG_JSON" | python3 -I -c '
+import json, socket, sys
+raw = sys.stdin.read().strip()
+if not raw:
+    print("UNKNOWN"); sys.exit()
+try:
+    d = json.loads(raw)
+except ValueError:
+    sys.exit()  # unexpected output: say nothing rather than guess
+lines = []
+if d.get("git_coverage") == "complete":
+    w, lb, ob = d.get("worktrees", 0), d.get("local_branches", 0), d.get("origin_branches", 0)
+    if w or lb or ob:
+        lines.append("%d worktrees, %d local and %d origin merged branches: before other work run task-workspace drain --project . --dry-run, review it, then the same command with --plan DIGEST (at most 5 checkouts, about 30 s); retire-branches removes merged branches" % (w, lb, ob))
+if d.get("closed_unretired"):
+    lines.append("%d closed workspace(s) not retired: task-workspace retire --project . --task ID" % d["closed_unretired"])
+if d.get("legacy_closed"):
+    lines.append("%d legacy closed record(s): retired when drain removes their checkout (or retire --gone with a receipt)" % d["legacy_closed"])
+if d.get("current_checkout_closed"):
+    lines.append("this checkout is a closed task workspace: finish here, then retire it from the primary checkout after the session ends")
+if d.get("residue_files"):
+    lines.append("%d backup/temporary file(s) in the tree: see scripts/dockit-validate-session.sh --check workspace-leftovers" % d["residue_files"])
+if lines:
+    print("%s@%s" % (d.get("project", "?"), socket.gethostname()))
+    for line in lines:
+        print("  - " + line)
+' 2>/dev/null) || BACKLOG_TEXT=""
+    if [ "$BACKLOG_TEXT" = "UNKNOWN" ]; then
+        MESSAGE="$MESSAGE
+
+BACKLOG count did not finish in 5 s; run python3 scripts/dockit-leftovers.py --project . --json
+when convenient and drain what it reports (task-workspace drain, bounded)."
+    elif [ -n "$BACKLOG_TEXT" ]; then
+        MESSAGE="$MESSAGE
+
+BACKLOG $BACKLOG_TEXT
+  Never blocks; report what was retired and what remains. Where task-workspace is
+  not installed (Windows, other hosts) report the counts only. Unpublished, dirty,
+  active or custody-ambiguous checkouts are never touched."
+    fi
+fi
+
 # A trusted host-owned policy can also diagnose adoption of an existing checkout.
 # Its outcome is orientation, not runtime permission or a reason to stop legacy
 # services. Only the fixed host path is executed; never a path from project data.

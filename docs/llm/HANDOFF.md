@@ -1,11 +1,11 @@
-<!-- doc-version: 4.27.0 -->
+<!-- doc-version: 4.28.0 -->
 # LLM-DocKit handoff
 
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
-- Last Updated: 2026-11-28 - Claude Code (claude-opus-5-5): operator reports delivered as an HTML page with a phone-openable link (4.27.0, operator-clarity).
-- Current source version: 4.27.0
+- Last Updated: 2026-11-28 - Claude Code (claude-opus-5-5): session-start BACKLOG block and `dockit-leftovers.py --json` (4.28.0, residue protocol). Earlier the same day: operator reports as an HTML page (4.27.0).
+- Current source version: 4.28.0
 - Publication: 4.26.1 published on origin/main at `e2af83e`.
 - Owner: Carlos
 - Session focus: Carlos corrected the Executor recovery and TREK client access

@@ -4,6 +4,23 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.28.0] - 2026-11-28
+
+### Added
+
+- Session-start backlog: `dockit-bootstrap-context.sh` prints a `BACKLOG <project>@<host>`
+  block when the project has merged worktrees/branches, closed unretired or legacy
+  closed workspaces, backup/temporary files or a closed current checkout, and tells the
+  session to drain a bounded batch first with ForgeOS 0.50.3 `task-workspace drain`.
+  Orientation only, 5 s bound, silent on clean projects or when the host cannot count.
+- `dockit-leftovers.py --json`: counts by kind, `coverage`, `git_coverage`,
+  `current_checkout_closed`.
+
+### Fixed
+
+- `dockit-leftovers.py` counts worktrees with Git older than 2.36 (no `worktree list -z`)
+  and treats the ForgeOS `checkout-retired` phase as done.
+
 ## [4.27.0] - 2026-11-28
 
 ### Added
