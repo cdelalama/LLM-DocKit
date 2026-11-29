@@ -51,8 +51,16 @@ directive on stdout. The agent places that directive on its own line in the
 substantive reply, outside a code fence. The directory is a client capability,
 not a model capability. Do not invent it in a plain terminal.
 
-Use `--format text` to force the existing eight-field textual header, or
-`--format json` for the same snapshot as a versioned field object. Optional
+For an operator-facing reply in Orca with that capability, use `auto` and
+check that stdout begins with `::orca-visual`. Do not force text to obtain a
+scaffold or to follow a text-only example. If the collector falls back to
+text, report the rendering failure in the reply rather than silently treating
+the fallback as the intended Orca presentation.
+
+Use `--format text` when the receiver (human or agent) cannot see Orca visuals
+or the operator asks for text; explain that choice in an Orca reply. It forces
+the existing eight-field textual header. Use `--format json` for the same
+snapshot as a versioned field object. Optional
 provenance adds fields only when explicitly supplied. JSON requires Python 3;
 plain terminal text does not. `--format html` requires the same Orca directory
 and falls back to text if it is unavailable. HTML uses English labels by default;

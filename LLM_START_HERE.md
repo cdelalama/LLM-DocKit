@@ -22,7 +22,7 @@ Previous source observations are preserved in
 not today's next actions. Existing fleet, DF-058 and recovery obligations remain
 in the current handoff with their owners.
 
-<!-- doc-version: 4.28.0 -->
+<!-- doc-version: 4.28.1 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 
@@ -368,11 +368,14 @@ Time verification:
   `Sent: unverified client time YYYY-MM-DD HH:MM:SS <claimed-tz>`.
 - Prefer generating the close-out scaffold immediately before sending it:
   ```sh
-  scripts/dockit-trace-status.sh --format text --role executor --subject "<commit/task>" \
+  scripts/dockit-trace-status.sh --format auto --role executor --subject "<commit/task>" \
     --validation "<checks>" --next "<next gate>"
   ```
   This prints current HEAD, local/upstream state, worktree cleanliness, version,
-  and verified local/UTC time from git/date instead of relying on memory.
+  and verified local/UTC time from git/date instead of relying on memory. In
+  Orca, place the returned `::orca-visual` directive on its own line in the
+  substantive reply, outside code fences; add `--language es` for Spanish
+  operators. Do not select `--format text` merely to copy an example.
 
 Recommended `Resulting state` shape:
 
@@ -434,10 +437,15 @@ trace_protocol:
 
 Use `scripts/dockit-trace-status.sh` to collect one snapshot. `--format auto`
 (the default) emits a static HTML card when the client provides the writable
-`ORCA_CHAT_SCRATCH_DIR` capability; show the returned `orca-visual` directive.
-Use `--language es` for Spanish operator views. Without the capability, or if
-rendering fails, it returns text; `--format text` explicitly selects the
-compatible terminal form. `docs/integrations/ORCA.md` defines the adapter.
+`ORCA_CHAT_SCRATCH_DIR` capability; show the returned `::orca-visual` directive.
+Use `--language es` for Spanish operator views. When Orca supplies that
+capability, HTML is the required operator-facing Trace presentation: verify
+the collector returned `::orca-visual` and place it on its own line outside
+code fences. Use `--format text` only when the receiver (human or agent)
+cannot see Orca visuals or the operator explicitly requests text. If `auto`
+returns text despite the capability, send that text and state the rendering
+failure. Without the capability, `auto` returns text.
+`docs/integrations/ORCA.md` defines the adapter.
 No container, polling or network is needed. Delivered HTML is retained chat
 history with a fresh filename, not disposable scratch. HANDOFF/HISTORY stay
 textual; neither presentation replaces review provenance or freshness checks.

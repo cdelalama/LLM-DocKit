@@ -1,12 +1,13 @@
-<!-- doc-version: 4.28.0 -->
+<!-- doc-version: 4.28.1 -->
 # LLM-DocKit handoff
 
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
-- Last Updated: 2026-11-28 - Claude Code (claude-opus-5-5): session-start BACKLOG block and `dockit-leftovers.py --json` (4.28.0, residue protocol). Earlier the same day: operator reports as an HTML page (4.27.0).
-- Current source version: 4.28.0
-- Publication: 4.26.1 published on origin/main at `e2af83e`.
+- Last Updated: 2026-11-29 - Codex: corrected Trace format guidance after an Orca reply used text despite an available HTML card. Earlier: 4.28.0 session-start BACKLOG and 4.27.0 HTML report delivery.
+- Current source version: 4.28.1
+- Publication and downstream adoption are separate.
+- Publication baseline: 4.28.0 on origin/main at `d85c9b3`; verify current origin/main for this change.
 - Owner: Carlos
 - Session focus: Carlos corrected the Executor recovery and TREK client access
   analysis and requested durable learning. DF-068, D-039,
@@ -27,6 +28,16 @@
   checker sees declared cases only; it cannot discover missed chat corrections.
 
 ## Open work - next concrete step
+
+Validate the 4.28.1 guidance, obtain exact Opus 5.5/high independent GO, then
+publish LLM-DocKit and sync the managed Trace section to Home Infra. Confirm
+the live Orca capability produces the visual directive. The rule cannot
+mechanically prove that an agent pasted the directive; client output remains
+an observed acceptance step.
+
+Dossier=no_change: this corrects a presentation example and fallback wording;
+it does not change the current roadmap milestone, product acceptance or the
+already published local Dossier reader state.
 
 For DF-069, design durable state and backup custody through managed worktree
 retirement before a full sync there. Home Infra's exact

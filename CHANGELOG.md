@@ -4,6 +4,13 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.28.1] - 2026-11-29
+
+### Fixed
+
+- The shared Trace example now uses capability-based `auto` output. Orca guidance
+  requires the HTML card when available and makes text fallbacks explicit.
+
 ## [4.28.0] - 2026-11-28
 
 ### Added

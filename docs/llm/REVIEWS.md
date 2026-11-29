@@ -1,3 +1,18 @@
+## 2026-11-29 - Orca Trace presentation 4.28.1
+
+Author: Codex/GPT. Independent reviewer: exact `claude-opus-5-5`, high effort,
+read-only DEV CLI with JSON modelUsage metadata verified. R1 NO-GO found a
+hard-coded Spanish flag in the generic example, inconsistent placement wording,
+and conflated forced text with `auto` fallback. The source was corrected.
+R2 GO checked the updated diff against the working tree and collector code;
+it required the HISTORY entry before commit. Raw caller-side transcripts and
+prompts: `docs/operations/TRACE_HTML_PROTOCOL_REVIEW_2026-11-29.json` and
+`docs/operations/TRACE_HTML_PROTOCOL_REVIEW_R2_2026-11-29.json`.
+The unchanged collector's 32 rendering tests and 141 validator smoke cases
+passed on the DEV Linux source baseline; the candidate documentation validator,
+version sync and diff check passed on Windows. The Windows rendering suite
+cannot invoke `/bin/sh` through native Python and is not a source regression.
+
 ## 2026-11-28 - Session-start backlog 4.28.0
 
 Author: Claude Code (claude-opus-5-5). Independent reviewer: Codex (account
