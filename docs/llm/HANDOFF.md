@@ -7,7 +7,7 @@
 - Last Updated: 2026-12-03 - Codex: reviewed D-040's local pre-push hook after Carlos identified a direct-push gap in platform precedent closeout.
 - Current source version: 4.29.0
 - Publication and downstream adoption are separate.
-- Publication baseline: 4.28.1 on origin/main at `cc8a3e8`; 4.29.0 is ready for this task's direct main push.
+- Publication: 4.29.0 on origin/main at `df513d7f856410841c8d1a6aa0f28dfc554f2c1f`.
 - Owner: Carlos
 - Active focus: D-040/DF-070 pre-push source passed Opus 5.5 and Neon R6 delta
   reviews; native Windows and DEV tests passed with one host-specific skip each.
@@ -32,8 +32,8 @@
 
 ## Open work - next concrete step
 
-Publish reviewed 4.29.0 to main, then implement the ForgeOS prepush checker
-and adopt the project adapter and installed hook per publishing clone. ForgeOS
+Implement the ForgeOS prepush checker, then adopt the project adapter and
+installed hook per publishing clone. ForgeOS
 owns exact platform review and owner-receipt checks. This DocKit change alone
 does not protect Home Infra or Travel Ledger; GitHub server enforcement is not
 claimed. The exact source review scope and residuals are in REVIEWS.md.

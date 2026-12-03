@@ -20,8 +20,8 @@ maintainer's backlog of protocol-level work suggested by real adoption.
   check and project-specific adapter contract. ForgeOS owns the actual
   platform-precedent gate and receipt verification. Adopters must install and
   qualify the hook on each publishing clone.
-- Status: partially implemented in DocKit source. ForgeOS checker extension,
-  Home/Travel adapters, native installed-host tests and source publication are
+- Status: DocKit source published in 4.29.0 at `df513d7`. ForgeOS checker
+  extension, Home/Travel adapters and native installed-host acceptance remain
   separate gates. The hook remains locally bypassable; no server-enforcement
   claim is made.
 
