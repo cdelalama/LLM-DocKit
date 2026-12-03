@@ -1,3 +1,39 @@
+<!-- doc-version: 4.30.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-03 - Codex: prepared D-041 historical HANDOFF continuity and copied-script fixture parity.
+- Current source version: 4.30.0
+- Published baseline: 4.29.0 at `3719e744243a3fa6113b21f4cd38fcc48e267bb9` on origin/main.
+- State: source candidate committed locally on DEV; no push, adopter installation or runtime change.
+- Owner: Carlos
+- D-041 adds an optional declared history boundary so current-state and Trace validators read one active block while the prior HANDOFF remains a byte-exact suffix. Version bumps for projects with the D-040 pre-push marker add a new top marker without changing that suffix.
+- Focused LF/CRLF, portable-mode, fail-closed and copied-script cases pass on Windows Git Bash; isolated strict shape is 5/5 PASS. The broad smoke retains the same eight Windows failures as pristine 4.29.0. Exact Opus 5.5/high R2 advisory GO reviewed the frozen source; exact Neon XHigh returned NO_VERDICT after two timeouts. Home Infra admitted the published 4.29.0 baseline at 2dc0697c3fcf0c59724bdc02bccd5c4a3987b657; 4.30.0 source publication remains pending.
+
+## Open work - next concrete step
+
+Publish this reviewed 4.30.0 source-only candidate to main through the published ForgeOS 0.55 owner check, then reconcile its source revision in Home Infra and record the project source receipt. Neon XHigh returned no usable verdict; exact Opus 5.5/high supplied the independent source review. Downstream adoption of `scripts/bump-version.sh`, `scripts/dockit-validate-session.sh` and `scripts/dockit-sync.sh` remains a separate approved sync; no installed hook or runtime follows from source publication.
+
+## Do Not Touch
+
+Preserve original HANDOFF/HISTORY/REVIEWS bytes, other sessions' work, secrets, backups and runtime. Do not bypass the owner packet or claim an installed hook from source publication.
+
+## Trace Anchor
+
+- Role: executor
+- Sent: 2026-12-03 09:11:37 Europe/Madrid (08:11:37 UTC)
+- Subject: `3719e74` docs(dockit): record 4.29.0 publication receipt
+- Commit time: 2026-12-03 02:50:56 UTC
+- Repo state: main matches origin/main at 3719e74; only this task is staged.
+- Validation: focused cases pass; isolated shape 5/5 passes; full Windows smoke matches eight baseline failures; version-sync and DocKit pass. Opus R2 advisory GO; Neon NO_VERDICT after timeouts.
+- Next gate: Home registry reconciliation, candidate packet and independent Opus documentary delta review.
+<!-- DOCKIT-STATE:END -->
+
+Dossier=no_change: source tooling protocol only; no accepted reader or product milestone changed.
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.29.0 -->
 # LLM-DocKit handoff
 

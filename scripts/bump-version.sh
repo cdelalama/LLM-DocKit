@@ -145,8 +145,41 @@ yaml_info_write_version() {
 
 # Parse manifest targets to temp file
 TMPFILE=$(mktemp)
-trap 'rm -f "$TMPFILE"' EXIT
-grep '^- path:' "$MANIFEST" | sed 's/^- path: *\([^ ]*\) *marker: *\([^ ]*\).*/\1 \2/' > "$TMPFILE"
+TMPOUT=
+trap 'rm -f "$TMPFILE" ${TMPOUT:+"$TMPOUT"}' EXIT
+grep '^- path:' "$MANIFEST" | tr -d '\r' \
+    | sed 's/^- path: *\([^ ]*\) *marker: *\([^ ]*\).*/\1 \2/' > "$TMPFILE"
+
+# Refuse a gated HANDOFF without a valid marker before updating any target.
+if [ -f docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED ] \
+    && grep -Fqx 'docs/llm/HANDOFF.md html-comment' "$TMPFILE"; then
+    if [ ! -f docs/llm/HANDOFF.md ]; then
+        echo 'ERROR: gated HANDOFF is missing' >&2
+        exit 1
+    fi
+    # Git Bash command substitution strips a trailing CRLF as a unit. Inspect
+    # the raw first-line bytes separately before storing the marker text.
+    handoff_first_ending=$(head -n 1 docs/llm/HANDOFF.md | tail -c 2 \
+        | od -An -tx1 | tr -d '[:space:]')
+    # Existing adopters may keep current status above the marker. Match the
+    # same first valid marker shape that check-version-sync.sh accepts.
+    if ! grep -Eq '<!-- doc-version: [0-9]+\.[0-9]+\.[0-9]+ -->' \
+        docs/llm/HANDOFF.md; then
+        echo 'ERROR: gated HANDOFF needs a valid version marker' >&2
+        exit 1
+    fi
+    # Resolve mode before any version target is written. GNU and BSD/macOS
+    # stat use different flags; refuse the bump if neither can report it.
+    if ! handoff_mode=$(stat -c %a docs/llm/HANDOFF.md 2>/dev/null); then
+        if ! handoff_mode=$(stat -f %Lp docs/llm/HANDOFF.md 2>/dev/null); then
+            echo 'ERROR: gated HANDOFF mode is unavailable' >&2
+            exit 1
+        fi
+    fi
+    case "$handoff_mode" in
+        ''|*[!0-7]*) echo 'ERROR: gated HANDOFF mode is invalid' >&2; exit 1 ;;
+    esac
+fi
 
 UPDATED=0
 FAILED=0
@@ -169,8 +202,33 @@ while read -r filepath markertype; do
             UPDATED=$((UPDATED + 1))
             ;;
         html-comment)
-            # Replace <!-- doc-version: X.Y.Z --> marker
-            if grep -q '<!-- doc-version:' "$filepath"; then
+            # A gated project's HANDOFF is historical review evidence. Add a
+            # current marker without rewriting any byte of the old snapshot.
+            if [ "$filepath" = "docs/llm/HANDOFF.md" ] \
+                && [ -f docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED ]; then
+                # Re-read after each manifest entry so even a duplicate entry
+                # cannot prepend twice in one invocation.
+                current_handoff_marker=$(head -n 1 "$filepath" | tr -d '\r\n')
+                if [ "$current_handoff_marker" = "<!-- doc-version: $NEW_VERSION -->" ]; then
+                    printf "  %-40s SKIP (current marker already first)\n" "$filepath"
+                else
+                    TMPOUT=$(mktemp)
+                    cp -p "$filepath" "$TMPOUT"
+                    # Preserve a read-only source mode without making the
+                    # temporary output unwritable during construction.
+                    chmod u+w "$TMPOUT"
+                    case "$handoff_first_ending" in
+                        0d0a) printf '<!-- doc-version: %s -->\r\n\r\n' "$NEW_VERSION" > "$TMPOUT" ;;
+                        *) printf '<!-- doc-version: %s -->\n\n' "$NEW_VERSION" > "$TMPOUT" ;;
+                    esac
+                    cat "$filepath" >> "$TMPOUT"
+                    chmod "$handoff_mode" "$TMPOUT"
+                    mv "$TMPOUT" "$filepath"
+                    TMPOUT=
+                    printf "  %-40s OK (preserved HANDOFF suffix)\n" "$filepath"
+                fi
+                UPDATED=$((UPDATED + 1))
+            elif grep -q '<!-- doc-version:' "$filepath"; then
                 TMPOUT=$(mktemp)
                 sed "s/<!-- doc-version: [0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]* -->/<!-- doc-version: $NEW_VERSION -->/" \
                     "$filepath" > "$TMPOUT"

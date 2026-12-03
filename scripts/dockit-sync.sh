@@ -774,6 +774,12 @@ print_json_report() {
 normalize_project_doc_version() {
     _project_root="$1"
     _relpath="$2"
+    # Shell/Python fixtures may quote a doc-version marker as test data. Only
+    # copied documents own a downstream document version.
+    case "$_relpath" in
+        *.md) ;;
+        *) return 0 ;;
+    esac
     _target_file="$_project_root/$_relpath"
     _version_file="$_project_root/VERSION"
 

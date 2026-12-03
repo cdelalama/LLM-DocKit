@@ -1,4 +1,4 @@
-<!-- doc-version: 4.29.0 -->
+<!-- doc-version: 4.30.0 -->
 # Versioning Rules
 
 ## Version Format
@@ -53,6 +53,36 @@ The script reads the manifest and updates:
 - JSON top-level `version` fields (`json-version`)
 - OpenAPI-style YAML `info.version` fields (`yaml-info-version`)
 - `package-lock.json` top-level `version` and `packages[""].version` fields (`package-lock-version`)
+
+For a project with `docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED`, the bump adds
+the new version marker at the beginning of `docs/llm/HANDOFF.md`. The previous
+HANDOFF is kept byte for byte after that prefix, including older markers and
+its original line endings. This allows a reviewed historical block to remain
+exact while `check-version-sync.sh` reads the first marker. The bump is
+idempotent for the same version (even if a manifest entry is repeated),
+preserves the file mode, and refuses a gated
+HANDOFF without any valid version marker before changing a version target.
+The same preflight applies to CRLF manifests and a missing HANDOFF. A prior
+marker for the requested version below the first line stays in the byte-exact
+history; a second invocation does not add another current marker. Temporary
+output is removed if the update fails, and read-only modes are restored.
+If neither GNU nor BSD/macOS `stat` can report the mode, the gated bump
+refuses the change before writing any version target.
+An existing status block may precede its old marker; after the bump, place
+the new current status block below the new first-line marker.
+When a project uses strict `handoff-shape` or Trace checks, declare
+`handoff_history_boundary: "<!-- DOCKIT-STATE:HISTORY -->"` in its local
+`.dockit-config.yml`, put one closed current `DOCKIT-STATE:START/END` block
+before that boundary, and put the unchanged old HANDOFF after it. The
+`handoff-shape` and `trace-protocol` then require the exact declared boundary
+and inspect only the active block or Trace Anchor. Other DocKit checks retain
+their normal first-match behavior, so the new current status must precede the
+history. Historical blocks after the boundary remain readable evidence.
+Without that declaration, duplicate active blocks still fail as before.
+Projects without that opt-in keep the existing replacement behavior. An agent
+must still write the new current status block. If a candidate bump is
+abandoned, restore its new prefix from version control before the next bump;
+earlier markers are historical and are not rewritten.
 
 ### Validation
 Run the check script to detect version drift:

@@ -1014,6 +1014,10 @@ check_trace_protocol() {
     fi
     set -- --project "$PROJECT_ROOT" --since "$_trace_since" --upstream "$_trace_upstream"
     if _trace_reject_current_anchor_label; then set -- "$@" --reject-current; fi
+    _trace_history_boundary=$(_read_top_level_value handoff_history_boundary || true)
+    if [ -n "$_trace_history_boundary" ]; then
+        set -- "$@" --history-boundary "$_trace_history_boundary"
+    fi
     if ! _trace_result=$("$DOCKIT_PYTHON" "$_trace_helper" "$@" 2>&1); then
         add_result "trace-protocol" "FAIL" "Trace checker failed: $_trace_result"
         return
@@ -1037,23 +1041,34 @@ check_handoff_shape() {
     if [ "$_hs_max" -gt 0 ] && [ "$_hs_lines" -gt "$_hs_max" ]; then _hs_size="HANDOFF has $_hs_lines lines (advisory threshold $_hs_max)"; fi
     _hs_start=$(_read_top_level_value handoff_active_start || true)
     _hs_end=$(_read_top_level_value handoff_active_end || true)
+    _hs_history=$(_read_top_level_value handoff_history_boundary || true)
     _hs_roles=$(_read_top_level_value handoff_singleton_sections || true)
     _hs_version=$(_read_top_level_value handoff_version_label || true)
     _hs_strict=$(_read_top_level_value handoff_shape_strict || true)
     _hs_error=""
-    if [ -z "$_hs_start$_hs_end$_hs_roles$_hs_version" ]; then
+    if [ -n "$_hs_history" ] && { [ -z "$_hs_start" ] || [ -z "$_hs_end" ]; }; then
+        _hs_error="Historical boundary requires explicit active start/end markers"
+    elif [ -z "$_hs_start$_hs_end$_hs_roles$_hs_version" ]; then
         _hs_content="Content checks not configured"
     elif [ -z "$_hs_start" ] || [ -z "$_hs_end" ] || [ "$_hs_start" = "$_hs_end" ]; then
         _hs_error="Content checks require distinct explicit active start/end markers"
+    elif [ -n "$_hs_history" ] && { [ "$_hs_history" = "$_hs_start" ] || [ "$_hs_history" = "$_hs_end" ]; }; then
+        _hs_error="Historical boundary must differ from active scope markers"
     else
         _hs_expected=$(sed -n '1p' "$PROJECT_ROOT/VERSION" 2>/dev/null || true)
-        _hs_error=$(awk -v begin="$_hs_start" -v end="$_hs_end" -v roles="$_hs_roles" -v label="$_hs_version" -v expected="$_hs_expected" '
+        _hs_error=$(awk -v begin="$_hs_start" -v end="$_hs_end" -v history_marker="$_hs_history" -v roles="$_hs_roles" -v label="$_hs_version" -v expected="$_hs_expected" '
           function issue(s) { errors=errors (errors=="" ? "" : "; ") s }
           BEGIN { n=split(roles, wanted, ",") }
           /^[[:space:]]*```/ || /^[[:space:]]*~~~/ { fence=!fence; next }
           fence || /^[[:space:]]*>/ { next }
-          $0==begin { starts++; active=1; next }
-          $0==end { ends++; if(!active) issue("active end precedes start"); active=0; next }
+          { line=$0; sub(/\r$/, "", line) }
+          history_marker!="" && line==history_marker && !historical {
+            if(starts!=1 || ends!=1 || active) issue("historical boundary requires one closed active scope")
+            historical=1; history_seen=1; next
+          }
+          historical { next }
+          line==begin { starts++; active=1; next }
+          line==end { ends++; if(!active) issue("active end precedes start"); active=0; next }
           active {
             if(/^## /) {
               title=substr($0,4)
@@ -1070,6 +1085,7 @@ check_handoff_shape() {
           }
           END {
             if(starts!=1 || ends!=1 || active) issue("active scope must appear exactly once and close")
+            if(history_marker!="" && !history_seen) issue("declared historical boundary is missing")
             for(i=1;i<=n;i++) if(wanted[i]!="" && seen[i]!=1) issue("canonical section " wanted[i] " must appear exactly once")
             if(label!="" && versions!=1) issue("current source version field must appear exactly once")
             print errors

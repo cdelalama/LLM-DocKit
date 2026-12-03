@@ -1,3 +1,80 @@
+## 2026-12-03 - D-041 4.30.0 owner packet and final source review
+
+Codex/GPT authored the candidate. Exact `claude-opus-5-5` via first-party
+Claude Code CLI with `--effort high` requested returned SOURCE_GO on the
+frozen 21-path staged diff SHA-256
+`b4b817976ff9065f0ba63c0cd591cba3dc18641f4227db76a5bd1ed09dbd74fe`
+and tree `97fc46659e49607f6051ca5f67deef370d8721cf`.
+The reviewer independently recomputed the three historical suffixes and
+ForgeOS 0.55 candidate packet SHA-256
+`40cc8a84acd3a6146db4618b15d07643ace9e9bd084da476ebd8777ca4f42915`
+against published Home Infra `2dc0697c3fcf0c59724bdc02bccd5c4a3987b657`.
+The packet reports source-only `llm-dockit`, no mapped hosts or matched
+rules, and exact D-043 DEV OpenClaw local-only evidence. The review found no
+source-code correction. Native session
+`486b8b7a-7984-47d6-8016-aaf7fa9dcf6e`; CLI JSON `modelUsage`
+confirmed canonical model `claude-opus-5-5`, provider `firstParty`,
+4,617 thinking tokens, no fallback or permission denial. The reviewer
+could not verify its own effort setting. It did not rerun broad smoke.
+
+A further exact `gemini-4-neon-xhigh` XHigh packet attempt under Antigravity
+CLI returned no response when headless `read_file` permission was denied.
+Conversation `147d43b5-f6fe-4370-ab17-40009c0c4f5a`; the CLI reported
+no raw runtime model ID or review verdict. This is NO_VERDICT, alongside the
+two prior timeouts below; no model substitution or Neon approval is claimed.
+
+The active HANDOFF wording was corrected after the frozen packet because
+Home Infra had already admitted the 4.29.0 baseline. That documentary delta
+requires a new exact candidate packet and narrow independent check before
+publication. No owner host review/test receipt is owed for this source-only
+packet with `matched_rules=[]`; ForgeOS 0.55 refuses an unexpected receipt.
+Project source publication, Home Infra 4.30.0 registry reconciliation and
+adopter installation remain separate. Dossier=no_change.
+
+## 2026-12-03 - D-041 HANDOFF history continuity 4.30.0
+
+Author: Codex/GPT. Independent reviewer: exact `claude-opus-5-5` via
+first-party Claude Code CLI, `--effort high` requested; JSON `modelUsage`
+confirmed canonical model and provider, with no fallback. Native session:
+`aa0c9c2e-8452-4e4b-8b87-fbc685920a98`. The reviewer could not confirm
+its own effort setting. R1 advisory GO on staged SHA `86363ad271214b4f771737b16c6906d640c90e1319b205f32ba2345847ec45f9`
+found three low/medium corrections: GNU-only mode lookup after version writes,
+Trace treating a fenced boundary as active, and overly broad validator prose.
+After correction, R2 delta GO checked staged SHA `99f703c4113752f5d611a98f5603d08aa63a1ae9a288332f335da33058b0a72d`
+twice. R1 verified the HANDOFF/HISTORY historical suffixes. R2 verified
+HEAD/main parity, 20 staged paths and no unstaged changes, handoff-shape and
+Trace PASS, and version-sync 10/10. The R3 documentary review on staged SHA
+`e680c6cd51724ea7fec9debf2a30fd1f27da06cd6dfa9b606e308538c10c72b4`
+re-verified all three HANDOFF/HISTORY/REVIEWS suffixes. R2 and R3 were
+advisory before the Home Infra owner packet, not a
+formal SOURCE_GO. It read the new test logic but did not run the full smoke.
+
+Google Neon was requested as `gemini-4-neon-xhigh` at XHigh through the
+Antigravity CLI. The tool-enabled review on R2 (`43606ea6-dff1-4a87-a9ac-706ea81d951c`)
+timed out after 600 seconds without a response. One short packet-only attempt
+(`80b9a1b5-f41f-458e-9205-d03307c92f7c`) timed out after 120 seconds.
+Neither returned a verdict, a raw runtime model ID, or a filesystem rehash;
+there is **no Neon GO** and no silent model substitution was observed.
+The coordinator independently confirmed the R2 SHA and 20/0/0 stage before
+and after these attempts. A later Neon review is optional when that route
+recovers; the required different-family review is supplied by Opus.
+
+Source checks by the author: gated LF and CRLF HANDOFF and manifest cases,
+read-only 0444 mode, simulated BSD/macOS mode, unavailable-mode and missing
+HANDOFF no-partial-write cases, idempotence, legacy non-opt-in behavior,
+Trace boundary and fenced/quoted examples, and copied-script byte parity
+PASS. Isolated strict-shape matrix 5/5 PASS; full DocKit validator 0 FAIL with
+3 documented candidate warnings; version-sync 10/10 PASS; shell syntax, Python
+AST and diff check PASS. The broad Windows smoke has the same eight failures
+as a clean published 4.29.0 clone and aborts before later shape fixtures; no
+all-smoke PASS is claimed. DEV Linux and real macOS were not exercised.
+
+Residual: Home Infra must first admit the already published DocKit 4.29.0
+baseline, then assess this 4.30.0 source-only candidate. No downstream hook,
+project sync, runtime or deployment is accepted by this source review.
+Dossier=no_change. Native private review evidence remains with the operator;
+this repository records the conclusions and their limits.
+
 ## 2026-12-03 - Pre-push publication guard 4.29.0
 
 Author: Codex/GPT. Source review used exact `claude-opus-5-5` via first-party

@@ -678,6 +678,38 @@ EOF
 
 expect_pass "trace-protocol valid anchor and HISTORY footer pass" \
     "$VALIDATOR" --project "$TRACE_REPO" --quiet --check trace-protocol
+cp "$TRACE_REPO/.dockit-config.yml" "$TMP_ROOT/trace-config-before-history"
+cp "$TRACE_REPO/docs/llm/HANDOFF.md" "$TMP_ROOT/trace-handoff-before-history"
+printf '%s\n' 'handoff_history_boundary: "<!-- ARCHIVE -->"' \
+    >> "$TRACE_REPO/.dockit-config.yml"
+cat >> "$TRACE_REPO/docs/llm/HANDOFF.md" <<'TRACEHISTORY'
+<!-- ARCHIVE -->
+## Trace Anchor
+- Role: invalid historical anchor
+TRACEHISTORY
+expect_pass "trace-protocol reads only declared active anchor before history" \
+    "$VALIDATOR" --project "$TRACE_REPO" --quiet --check trace-protocol
+cp "$TRACE_REPO/docs/llm/HANDOFF.md" "$TMP_ROOT/trace-with-history"
+awk '/^<!-- ARCHIVE -->$/ && !done {
+    print "```md"; print "<!-- ARCHIVE -->"; print "## Trace Anchor"
+    print "```"; print "> <!-- ARCHIVE -->"; done=1
+} { print }' "$TMP_ROOT/trace-with-history" \
+    > "$TRACE_REPO/docs/llm/HANDOFF.md"
+expect_pass "trace-protocol ignores boundary examples in fences and quotes" \
+    "$VALIDATOR" --project "$TRACE_REPO" --quiet --check trace-protocol
+sed '/<!-- ARCHIVE -->/i\## Trace Anchor' \
+    "$TMP_ROOT/trace-with-history" > "$TMP_ROOT/trace-duplicate-active"
+cp "$TMP_ROOT/trace-duplicate-active" "$TRACE_REPO/docs/llm/HANDOFF.md"
+expect_fail "trace-protocol refuses duplicate active anchors before history" \
+    "$VALIDATOR" --project "$TRACE_REPO" --quiet --check trace-protocol
+cp "$TMP_ROOT/trace-with-history" "$TRACE_REPO/docs/llm/HANDOFF.md"
+sed '/<!-- ARCHIVE -->/d' "$TRACE_REPO/docs/llm/HANDOFF.md" \
+    > "$TMP_ROOT/trace-missing-history"
+cp "$TMP_ROOT/trace-missing-history" "$TRACE_REPO/docs/llm/HANDOFF.md"
+expect_fail "trace-protocol refuses missing declared history boundary" \
+    "$VALIDATOR" --project "$TRACE_REPO" --quiet --check trace-protocol
+cp "$TMP_ROOT/trace-config-before-history" "$TRACE_REPO/.dockit-config.yml"
+cp "$TMP_ROOT/trace-handoff-before-history" "$TRACE_REPO/docs/llm/HANDOFF.md"
 
 TRACE_OFFSET_REPO="$TMP_ROOT/trace-offset"
 init_repo "$TRACE_OFFSET_REPO"
@@ -971,6 +1003,176 @@ else
     note_fail "bump-version wrote package-lock top-level and root package versions"
 fi
 
+# D-040: the first marker is current, while the prior HANDOFF remains exact
+# review evidence. Exercise both EOLs, a second bump, and the legacy branch.
+for EOL in lf crlf; do
+    HANDOFF_REPO="$TMP_ROOT/handoff-$EOL"
+    init_version_repo "$HANDOFF_REPO"
+    mkdir -p "$HANDOFF_REPO/docs/llm"
+    printf '%s\n' '- path: docs/llm/HANDOFF.md marker: html-comment' \
+        >> "$HANDOFF_REPO/docs/version-sync-manifest.yml"
+    if [ "$EOL" = lf ]; then
+        printf '%s\n' '- path: docs/llm/HANDOFF.md marker: html-comment' \
+            >> "$HANDOFF_REPO/docs/version-sync-manifest.yml"
+    fi
+    printf 'required\n' > "$HANDOFF_REPO/docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED"
+    if [ "$EOL" = crlf ]; then
+        awk '{printf "%s\r\n", $0}' "$HANDOFF_REPO/docs/version-sync-manifest.yml" \
+            > "$HANDOFF_REPO/manifest-crlf"
+        mv "$HANDOFF_REPO/manifest-crlf" "$HANDOFF_REPO/docs/version-sync-manifest.yml"
+        printf '# Current status above marker\r\n<!-- doc-version: 1.2.3 -->\r\n<!-- doc-version: 0.9.0 -->\r\n' \
+            > "$HANDOFF_REPO/docs/llm/HANDOFF.md"
+    else
+        printf '<!-- doc-version: 1.2.3 -->\n# Current\n<!-- doc-version: 0.9.0 -->\n' \
+            > "$HANDOFF_REPO/docs/llm/HANDOFF.md"
+    fi
+    chmod 644 "$HANDOFF_REPO/docs/llm/HANDOFF.md"
+    before_mode=$(ls -ld "$HANDOFF_REPO/docs/llm/HANDOFF.md" | awk '{print substr($1,1,10)}')
+    if [ "$EOL" = crlf ]; then
+        printf '<!-- doc-version: 2.0.0 -->\r\n\r\n' > "$HANDOFF_REPO/prefix"
+    else
+        printf '<!-- doc-version: 2.0.0 -->\n\n' > "$HANDOFF_REPO/prefix"
+    fi
+    cp "$HANDOFF_REPO/docs/llm/HANDOFF.md" "$HANDOFF_REPO/before"
+    if (cd "$HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+        && dd if="$HANDOFF_REPO/docs/llm/HANDOFF.md" bs=1 \
+            count="$(wc -c < "$HANDOFF_REPO/prefix" | tr -d '[:space:]')" 2>/dev/null \
+            | cmp -s "$HANDOFF_REPO/prefix" - \
+        && [ "$(ls -ld "$HANDOFF_REPO/docs/llm/HANDOFF.md" | awk '{print substr($1,1,10)}')" = "$before_mode" ] \
+        && tail -c "$(wc -c < "$HANDOFF_REPO/before" | tr -d '[:space:]')" \
+            "$HANDOFF_REPO/docs/llm/HANDOFF.md" | cmp -s "$HANDOFF_REPO/before" - \
+        && [ "$(grep -c '<!-- doc-version: 0.9.0 -->' "$HANDOFF_REPO/docs/llm/HANDOFF.md")" -eq 1 ] \
+        && (cd "$HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+        && tail -c "$(wc -c < "$HANDOFF_REPO/before" | tr -d '[:space:]')" \
+            "$HANDOFF_REPO/docs/llm/HANDOFF.md" | cmp -s "$HANDOFF_REPO/before" - \
+        && [ "$(grep -c '<!-- doc-version: 2.0.0 -->' "$HANDOFF_REPO/docs/llm/HANDOFF.md")" -eq 1 ]; then
+        note_pass "gated HANDOFF preserves historical $EOL bytes and is idempotent"
+    else
+        note_fail "gated HANDOFF preserves historical $EOL bytes and is idempotent"
+    fi
+done
+
+READONLY_HANDOFF_REPO="$TMP_ROOT/handoff-readonly"
+init_version_repo "$READONLY_HANDOFF_REPO"
+mkdir -p "$READONLY_HANDOFF_REPO/docs/llm"
+printf '%s\n' '- path: docs/llm/HANDOFF.md marker: html-comment' \
+    >> "$READONLY_HANDOFF_REPO/docs/version-sync-manifest.yml"
+printf 'required\n' > "$READONLY_HANDOFF_REPO/docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED"
+printf '# Status above marker\n<!-- doc-version: 2.0.0 -->\n' \
+    > "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md"
+cp "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md" "$READONLY_HANDOFF_REPO/before"
+chmod 444 "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md"
+if (cd "$READONLY_HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+    && [ "$(stat -c %a "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md")" = 444 ] \
+    && tail -c "$(wc -c < "$READONLY_HANDOFF_REPO/before" | tr -d '[:space:]')" \
+        "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md" | cmp -s "$READONLY_HANDOFF_REPO/before" - \
+    && [ "$(grep -c '<!-- doc-version: 2.0.0 -->' "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md")" -eq 2 ] \
+    && (cd "$READONLY_HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+    && [ "$(grep -c '<!-- doc-version: 2.0.0 -->' "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md")" -eq 2 ]; then
+    note_pass "gated HANDOFF preserves read-only mode and existing below-BOF marker"
+else
+    note_fail "gated HANDOFF preserves read-only mode and existing below-BOF marker"
+fi
+mkdir -p "$READONLY_HANDOFF_REPO/bin"
+cat > "$READONLY_HANDOFF_REPO/bin/stat" <<'BSDSTAT'
+#!/bin/sh
+if [ "$1" = -c ]; then exit 1; fi
+if [ "$1" = -f ] && [ "$2" = %Lp ]; then printf '444\n'; exit 0; fi
+exit 1
+BSDSTAT
+chmod +x "$READONLY_HANDOFF_REPO/bin/stat"
+cp "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md" "$READONLY_HANDOFF_REPO/before-bsd"
+if (cd "$READONLY_HANDOFF_REPO" \
+    && PATH="$READONLY_HANDOFF_REPO/bin:$PATH" scripts/bump-version.sh 3.0.0) > "$OUT" 2>&1 \
+    && [ "$(stat -c %a "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md")" = 444 ] \
+    && [ "$(cat "$READONLY_HANDOFF_REPO/VERSION")" = 3.0.0 ] \
+    && tail -c "$(wc -c < "$READONLY_HANDOFF_REPO/before-bsd" | tr -d '[:space:]')" \
+        "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md" | cmp -s "$READONLY_HANDOFF_REPO/before-bsd" -; then
+    note_pass "gated HANDOFF accepts BSD/macOS stat mode before writes"
+else
+    note_fail "gated HANDOFF accepts BSD/macOS stat mode before writes"
+fi
+cp "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md" "$READONLY_HANDOFF_REPO/before-unavailable"
+printf '#!/bin/sh\nexit 1\n' > "$READONLY_HANDOFF_REPO/bin/stat"
+chmod +x "$READONLY_HANDOFF_REPO/bin/stat"
+if ! (cd "$READONLY_HANDOFF_REPO" \
+    && PATH="$READONLY_HANDOFF_REPO/bin:$PATH" scripts/bump-version.sh 4.0.0) > "$OUT" 2>&1 \
+    && grep -q 'ERROR: gated HANDOFF mode is unavailable' "$OUT" \
+    && cmp -s "$READONLY_HANDOFF_REPO/before-unavailable" "$READONLY_HANDOFF_REPO/docs/llm/HANDOFF.md" \
+    && [ "$(cat "$READONLY_HANDOFF_REPO/VERSION")" = 3.0.0 ] \
+    && grep -q '"version": "3.0.0"' "$READONLY_HANDOFF_REPO/package.json"; then
+    note_pass "gated HANDOFF refuses unavailable mode before any version writes"
+else
+    note_fail "gated HANDOFF refuses unavailable mode before any version writes"
+fi
+
+MISSING_HANDOFF_REPO="$TMP_ROOT/handoff-missing"
+init_version_repo "$MISSING_HANDOFF_REPO"
+mkdir -p "$MISSING_HANDOFF_REPO/docs/llm"
+printf '%s\n' '- path: docs/llm/HANDOFF.md marker: html-comment' \
+    >> "$MISSING_HANDOFF_REPO/docs/version-sync-manifest.yml"
+printf 'required\n' > "$MISSING_HANDOFF_REPO/docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED"
+if ! (cd "$MISSING_HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+    && grep -q 'ERROR: gated HANDOFF is missing' "$OUT" \
+    && [ "$(cat "$MISSING_HANDOFF_REPO/VERSION")" = 1.2.3 ] \
+    && grep -q '"version": "1.2.3"' "$MISSING_HANDOFF_REPO/package.json"; then
+    note_pass "gated HANDOFF refuses missing file before any version writes"
+else
+    note_fail "gated HANDOFF refuses missing file before any version writes"
+fi
+
+LEGACY_HANDOFF_REPO="$TMP_ROOT/handoff-legacy"
+init_version_repo "$LEGACY_HANDOFF_REPO"
+mkdir -p "$LEGACY_HANDOFF_REPO/docs/llm"
+printf '%s\n' '- path: docs/llm/HANDOFF.md marker: html-comment' \
+    >> "$LEGACY_HANDOFF_REPO/docs/version-sync-manifest.yml"
+printf '<!-- doc-version: 1.2.3 -->\n# Current\n<!-- doc-version: 0.9.0 -->\n' \
+    > "$LEGACY_HANDOFF_REPO/docs/llm/HANDOFF.md"
+if (cd "$LEGACY_HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+    && [ "$(grep -c '<!-- doc-version: 2.0.0 -->' "$LEGACY_HANDOFF_REPO/docs/llm/HANDOFF.md")" -eq 2 ] \
+    && ! grep -q '<!-- doc-version: 0.9.0 -->' "$LEGACY_HANDOFF_REPO/docs/llm/HANDOFF.md"; then
+    note_pass "ungated HANDOFF retains legacy marker replacement"
+else
+    note_fail "ungated HANDOFF retains legacy marker replacement"
+fi
+
+INVALID_HANDOFF_REPO="$TMP_ROOT/handoff-invalid"
+init_version_repo "$INVALID_HANDOFF_REPO"
+mkdir -p "$INVALID_HANDOFF_REPO/docs/llm"
+printf '%s\n' '- path: docs/llm/HANDOFF.md marker: html-comment' \
+    >> "$INVALID_HANDOFF_REPO/docs/version-sync-manifest.yml"
+printf 'required\n' > "$INVALID_HANDOFF_REPO/docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED"
+printf '# Current status\n<!-- doc-version: invalid -->\n' \
+    > "$INVALID_HANDOFF_REPO/docs/llm/HANDOFF.md"
+cp "$INVALID_HANDOFF_REPO/docs/llm/HANDOFF.md" "$INVALID_HANDOFF_REPO/before"
+if ! (cd "$INVALID_HANDOFF_REPO" && scripts/bump-version.sh 2.0.0) > "$OUT" 2>&1 \
+    && grep -q 'ERROR: gated HANDOFF needs a valid version marker' "$OUT" \
+    && cmp -s "$INVALID_HANDOFF_REPO/before" "$INVALID_HANDOFF_REPO/docs/llm/HANDOFF.md" \
+    && [ "$(cat "$INVALID_HANDOFF_REPO/VERSION")" = 1.2.3 ] \
+    && grep -q '"version": "1.2.3"' "$INVALID_HANDOFF_REPO/package.json"; then
+    note_pass "gated HANDOFF refuses malformed marker before any version writes"
+else
+    note_fail "gated HANDOFF refuses malformed marker before any version writes"
+fi
+
+NORMALIZE_REPO="$TMP_ROOT/normalize-copy"
+mkdir -p "$NORMALIZE_REPO/scripts" "$NORMALIZE_REPO/docs/integrations"
+printf '0.1.0\n' > "$NORMALIZE_REPO/VERSION"
+cp "$PROJECT_ROOT/scripts/test-validator.sh" "$NORMALIZE_REPO/scripts/test-validator.sh"
+printf '<!-- doc-version: 4.29.1 -->\n# Copied guide\n' \
+    > "$NORMALIZE_REPO/docs/integrations/CODEX.md"
+sed -n '/^normalize_project_doc_version() {/,/^}/p' "$SYNC_TOOL" \
+    > "$TMP_ROOT/normalize-function.sh"
+. "$TMP_ROOT/normalize-function.sh"
+normalize_project_doc_version "$NORMALIZE_REPO" scripts/test-validator.sh
+normalize_project_doc_version "$NORMALIZE_REPO" docs/integrations/CODEX.md
+if cmp -s "$PROJECT_ROOT/scripts/test-validator.sh" "$NORMALIZE_REPO/scripts/test-validator.sh" \
+    && grep -q '<!-- doc-version: 0.1.0 -->' "$NORMALIZE_REPO/docs/integrations/CODEX.md"; then
+    note_pass "sync preserves copied script fixtures and normalizes copied Markdown"
+else
+    note_fail "sync preserves copied script fixtures and normalizes copied Markdown"
+fi
+
 trace_package_renders() (
     project=$1
     visual_dir="$project/.git/trace-visual"
@@ -1206,8 +1408,9 @@ else
     if "$SYNC_TOOL" --init-state --project "$SYNC_VERSIONED_REPO" >"$OUT" 2>&1 \
         && "$SYNC_TOOL" --apply --project "$SYNC_VERSIONED_REPO" >"$OUT" 2>&1 \
         && grep -q '<!-- doc-version: 0.1.0 -->' "$SYNC_VERSIONED_REPO/docs/integrations/CODEX.md" \
+        && cmp -s "$PROJECT_ROOT/scripts/test-validator.sh" "$SYNC_VERSIONED_REPO/scripts/test-validator.sh" \
         && sh -c "cd '$SYNC_VERSIONED_REPO' && scripts/check-version-sync.sh" >"$OUT" 2>&1; then
-        note_pass "dockit-sync normalizes copied doc-version markers to project version"
+        note_pass "dockit-sync normalizes copied docs and preserves test script bytes"
     else
         {
             echo "dockit-sync did not normalize copied doc-version markers"
@@ -1216,7 +1419,7 @@ else
             [ -f "$OUT" ] && sed -n '1,160p' "$OUT"
         } >"$OUT.tmp"
         mv "$OUT.tmp" "$OUT"
-        note_fail "dockit-sync normalizes copied doc-version markers to project version"
+        note_fail "dockit-sync normalizes copied docs and preserves test script bytes"
     fi
 
     SYNC_ONLY_REPO="$TMP_ROOT/sync-only-section"
@@ -1919,6 +2122,48 @@ sed 's/0.1.0/0.0.9/' "$TMP_ROOT/shape-clean" > "$SHAPE_REPO/docs/llm/HANDOFF.md"
 expect_fail "strict shape catches explicit current-version drift" shape_check
 sed '/<!-- END -->/d' "$TMP_ROOT/shape-clean" > "$SHAPE_REPO/docs/llm/HANDOFF.md"
 expect_fail "strict shape rejects an unclosed active scope" shape_check
+
+printf '%s\n' 'handoff_history_boundary: "<!-- ARCHIVE -->"' \
+    >> "$SHAPE_REPO/.dockit-config.yml"
+cat > "$SHAPE_REPO/docs/llm/HANDOFF.md" <<'SHAPEACTIVE'
+<!-- doc-version: 0.1.0 -->
+# New handoff
+<!-- ACTIVE -->
+## Current Status
+- Current source version: 0.1.0
+## Open work -- next concrete step
+Touch `scripts/foo.sh`.
+## Do Not Touch
+Keep evidence.
+<!-- END -->
+<!-- ARCHIVE -->
+SHAPEACTIVE
+cat "$TMP_ROOT/shape-clean" >> "$SHAPE_REPO/docs/llm/HANDOFF.md"
+cp "$SHAPE_REPO/docs/llm/HANDOFF.md" "$TMP_ROOT/shape-archived"
+if shape_check > "$OUT" \
+    && tail -c "$(wc -c < "$TMP_ROOT/shape-clean" | tr -d '[:space:]')" \
+        "$SHAPE_REPO/docs/llm/HANDOFF.md" | cmp -s "$TMP_ROOT/shape-clean" -; then
+    note_pass "strict shape validates declared active scope and exact historical suffix"
+else
+    note_fail "strict shape validates declared active scope and exact historical suffix"
+fi
+awk '{printf "%s\r\n", $0}' "$TMP_ROOT/shape-archived" \
+    > "$SHAPE_REPO/docs/llm/HANDOFF.md"
+expect_pass "strict shape accepts CRLF archival boundary and active markers" shape_check
+sed '/<!-- ARCHIVE -->/d' "$TMP_ROOT/shape-archived" \
+    > "$SHAPE_REPO/docs/llm/HANDOFF.md"
+expect_fail "strict shape refuses missing declared historical boundary" shape_check
+sed '/<!-- ARCHIVE -->/i\<!-- ACTIVE -->' "$TMP_ROOT/shape-archived" \
+    > "$SHAPE_REPO/docs/llm/HANDOFF.md"
+expect_fail "strict shape refuses a second active block before history" shape_check
+sed '/<!-- END -->/i\<!-- ARCHIVE -->' "$TMP_ROOT/shape-archived" \
+    > "$SHAPE_REPO/docs/llm/HANDOFF.md"
+expect_fail "strict shape refuses history boundary before active close" shape_check
+cp "$TMP_ROOT/shape-archived" "$SHAPE_REPO/docs/llm/HANDOFF.md"
+sed '/^handoff_history_boundary:/d' "$SHAPE_REPO/.dockit-config.yml" \
+    > "$TMP_ROOT/shape-no-archive-config"
+cp "$TMP_ROOT/shape-no-archive-config" "$SHAPE_REPO/.dockit-config.yml"
+expect_fail "strict shape does not ignore history without opt-in" shape_check
 
 # workspace-leftovers: Git-only candidates warn; ledger-closed unretired workspaces fail.
 WL_GIT=git; [ -x /usr/bin/git ] && WL_GIT=/usr/bin/git

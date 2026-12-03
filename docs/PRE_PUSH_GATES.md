@@ -29,6 +29,20 @@ bytes. Add `scripts/project-pre-push-gate.sh text eol=lf` to the adopter's
 review and commit the gate before installation. A changed gate needs an
 explicitly reviewed reinstallation before its first push.
 
+When this opt-in marker exists, `bump-version.sh` prepends the current
+`doc-version` marker to `docs/llm/HANDOFF.md` instead of replacing historical
+markers. The old HANDOFF remains a byte-exact suffix, including CRLF when
+present. An existing HANDOFF may have status above its old marker; the bump
+preserves that layout as historical bytes. Agents must add the new current
+status block below the new first-line marker and above the preserved history,
+and keep review evidence traceable; the version bump alone does not
+write a current handoff.
+If the project enforces singleton current-state or Trace anchors, declare
+`handoff_history_boundary` in `.dockit-config.yml` and place that exact
+delimiter after the new closed active block and before the unchanged old
+HANDOFF. A missing or misplaced delimiter fails validation. Source review
+still checks the old bytes as an exact suffix.
+
 Install or verify in each clone that publishes this project:
 
 ```sh

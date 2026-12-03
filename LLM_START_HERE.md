@@ -1,6 +1,6 @@
-## DocKit source maintainer context - 2026-11-27
+## DocKit source maintainer context - 2026-12-03
 
-Source version: 4.26.0. Current owner state and next action are in
+Source version: 4.30.0. Current owner state and next action are in
 `docs/llm/HANDOFF.md`; source architecture is in `HOW_TO_USE.md` under
 "Source maintainer context". README, PROJECT_CONTEXT and ARCHITECTURE below
 are distributable starter templates, not an inventory of DocKit runtime.
@@ -8,13 +8,14 @@ This preface is source-only and is removed by the initializer.
 
 ### Open work - next concrete step
 
-4.26.0 adds declared failure-learning cases and the optional validation gate
-(DF-068, D-039). Home Infra adoption and actual client checks are the next
-owner step; source publication alone does not install the rule. Separately,
-4.25.0 added central update notices (`scripts/dockit-update-notice.py`, D-038):
-DEV hook installation, Carlos's Codex `/hooks` trust per home and one observed
-live notice per client remain pending as separate steps. The DocKit maintainer reviews the retained Windows path fix in
-`scripts/dockit-init-project.sh` by 2026-12-03. See `docs/llm/HANDOFF.md`.
+4.30.0 corrects D-040 HANDOFF continuity for opted-in projects, adds an
+optional historical boundary for strict current-state and Trace validation,
+and preserves copied script test fixtures during sync. Source review, Home Infra admission,
+publication and adopter installation are separate; see the current status in
+`docs/llm/HANDOFF.md`. Separately, central
+update-notice client acceptance remains open. The retained Windows path fix
+in `scripts/dockit-init-project.sh` remains for DocKit maintainer review. See
+`docs/llm/HANDOFF.md`.
 Orca Trace uses `scripts/dockit-trace-status.sh --language es`; terminal
 clients retain the text format.
 Previous source observations are preserved in
@@ -22,7 +23,7 @@ Previous source observations are preserved in
 not today's next actions. Existing fleet, DF-058 and recovery obligations remain
 in the current handoff with their owners.
 
-<!-- doc-version: 4.29.0 -->
+<!-- doc-version: 4.30.0 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 

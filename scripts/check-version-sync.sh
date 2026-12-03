@@ -110,7 +110,8 @@ yaml_info_version() {
 }
 
 # Keep the small manifest in this invocation; cancellation leaves no scratch file.
-TARGETS=$(grep '^- path:' "$MANIFEST" | sed 's/^- path: *\([^ ]*\) *marker: *\([^ ]*\).*/\1 \2/')
+TARGETS=$(grep '^- path:' "$MANIFEST" | tr -d '\r' \
+    | sed 's/^- path: *\([^ ]*\) *marker: *\([^ ]*\).*/\1 \2/')
 
 # Validate each target
 while read -r filepath markertype; do

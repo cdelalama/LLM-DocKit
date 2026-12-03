@@ -133,14 +133,33 @@ def check(args):
     anchor = ""
     if handoff.is_file():
         capture, lines = False, []
+        history_seen = False
+        trace_sections = 0
+        fenced = False
         for line in read_text(handoff).split("\n"):
+            if args.history_boundary:
+                if re.match(r"^[ \t]*(?:```|~~~)", line):
+                    fenced = not fenced
+                    continue
+                if fenced or re.match(r"^[ \t]*>", line):
+                    continue
+            if args.history_boundary and line.rstrip("\r") == args.history_boundary:
+                history_seen = True
+                break
             if re.fullmatch(r"##" + SPACE + r"+Trace Anchor" + SPACE + "*", line):
+                trace_sections += 1
                 capture = True
                 continue
             if capture and re.match(r"##" + SPACE + "+", line):
-                break
+                if not args.history_boundary:
+                    break
+                capture = False
             if capture:
                 lines.append(line)
+        if args.history_boundary and not history_seen:
+            errors.append("HANDOFF.md is missing its declared historical boundary")
+        if args.history_boundary and trace_sections != 1:
+            errors.append("HANDOFF.md must have exactly one active ## Trace Anchor before history")
         anchor = "\n".join(lines).rstrip("\n")
         if not anchor:
             errors.append("HANDOFF.md is missing required ## Trace Anchor section")
@@ -225,6 +244,7 @@ def main():
     parser.add_argument("--since", required=True)
     parser.add_argument("--upstream", required=True)
     parser.add_argument("--reject-current", action="store_true")
+    parser.add_argument("--history-boundary", default="")
     args = parser.parse_args()
     try:
         status, message = check(args)

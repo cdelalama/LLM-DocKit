@@ -4,6 +4,33 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.30.0] - 2026-12-03
+
+### Added
+
+- Optional `handoff_history_boundary` for strict HANDOFF and Trace validation:
+  a new current block can sit before an exact, unchanged historical HANDOFF
+  suffix. Undeclared or malformed boundaries do not suppress duplicate active
+  blocks.
+
+### Fixed
+
+- For projects with the D-040 pre-push opt-in marker, version bumps prepend a
+  current HANDOFF marker and keep the previous HANDOFF byte-exact as the
+  historical suffix. Repeating the same bump does not duplicate that marker;
+  a gated HANDOFF without a valid marker is rejected before any version write;
+  an existing status block above its old marker is preserved. The file
+  mode, including read-only modes, is retained; CRLF manifests are parsed
+  consistently, an unavailable mode stops the bump before writes, and
+  temporary output is removed on failure. Non-opted-in
+  projects keep their existing behavior.
+- `dockit-sync` preserves copied test-script bytes when a shell fixture quotes
+  an HTML document version marker. Document markers still adopt the project
+  version.
+- Trace ignores declared boundary examples inside fenced or quoted text, in
+  line with strict HANDOFF shape checks. CRLF active-scope markers are also
+  accepted by the shape check.
+
 ## [4.29.0] - 2026-12-03
 
 ### Added

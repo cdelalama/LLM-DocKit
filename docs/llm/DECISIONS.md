@@ -1485,3 +1485,45 @@ refuses. It cannot enforce behavior on uninstalled clones, remote APIs or an
 intentional local hook bypass. Push-triggered CI is after publication. No
 server guarantee or fleet-wide adoption is inferred from this source change.
 See `docs/PRE_PUSH_GATES.md` and DF-070.
+
+## D-041 - Gated HANDOFF version bumps preserve reviewed history
+
+Date: 2026-12-03. Authority: Carlos required DocKit protocol correction after
+the project publication gate and its exact historical review evidence collided
+with the generic version bump.
+
+`check-version-sync.sh` reads the first `doc-version` marker, but the prior
+`bump-version.sh` replaced every marker in `docs/llm/HANDOFF.md`. For projects
+that committed `docs/llm/PROJECT_PRE_PUSH_GATE_REQUIRED`, a bump now prepends
+a new marker and preserves the entire prior HANDOFF byte for byte as a suffix.
+It chooses the prefix line endings from the raw prior first-line bytes because
+Git Bash command substitution strips a trailing CRLF as a unit. It skips a
+duplicate prefix when rerun for the same version or when a manifest repeats
+the HANDOFF entry. Existing current status may sit above an older valid marker;
+the new marker still goes at the beginning and the old layout remains the
+exact suffix. A malformed or absent marker fails closed before any version
+file is written; replacement keeps the
+HANDOFF file mode, including read-only modes, after resolving it with GNU or
+BSD/macOS `stat` before any version write. A CRLF manifest uses the same
+preflight and temporary output is removed on failure. If the requested marker
+already exists below the first line, prepending it creates the current first
+marker while preserving the previous bytes; rerunning does not add a third.
+Agents still write the new current status block; a marker
+alone is not a new review or owner receipt.
+
+Projects without this marker keep the established replacement behavior. The
+sync copy strategy normalizes document version markers only in `.md` files:
+quoted markers in copied test scripts are fixture data and must remain exact
+upstream bytes. This narrows D-014's implementation without changing its
+downstream ownership of document markers.
+
+A project with strict current-state or Trace checks may declare
+`handoff_history_boundary` in its local `.dockit-config.yml`. The validator
+requires one closed active scope before the exact delimiter and ignores only
+the retained history after it. Trace selects its anchor before the same
+delimiter and ignores delimiter examples in fences and quotes. A missing or
+early delimiter, or a duplicate active scope before
+it, fails closed; without the declaration, old validation behavior remains.
+This lets DocKit itself keep its prior published HANDOFF as a byte-exact
+suffix under the owner source-review packet while publishing a new current
+block. The historical suffix is documentary evidence, not current state.
