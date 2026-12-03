@@ -1,3 +1,35 @@
+## 2026-12-03 - 4.30.0 publication and documentary delta
+
+The reviewed source was published by normal fast-forward at
+`a4c829e56d399a388e8c59affe282ba6c44b4b12` on main. ForgeOS 0.55
+prepush returned `SOURCE_ONLY_UNMAPPED` for packet SHA-256
+`5749463832b3483d92b67e0bb028d97235075f2406de53c721360392b6a2ef3f`
+with `matched_rules=[]`, Home Infra baseline
+`2dc0697c3fcf0c59724bdc02bccd5c4a3987b657`, and exact D-043
+DEV OpenClaw local-only evidence. There is no owner host review/test receipt
+for a source-only non-applicable host change.
+
+Exact first-party `claude-opus-5-5`, high effort requested, reviewed the
+three-file documentary delta from unpublished `e7d1675` to the final
+source commit `a4c829e` and returned DELTA_GO in native session
+`735a8884-0894-48a7-8c1e-2ce951a2c65a`. CLI `modelUsage` confirmed
+canonical model/provider `claude-opus-5-5`/`firstParty`, no fallback or
+permission denial; the reviewer could not independently verify effort.
+The first call reached a five-turn limit without a verdict; a resumed
+tool-free call returned DELTA_GO based on its already inspected diff.
+It verified the 4.29.0 suffixes and that only HANDOFF, HISTORY and REVIEWS
+changed after the formal source review. It did not independently rerun
+the final prepush packet or broad smoke.
+
+Author checks on the final source tree: Windows and DEV staged trees matched;
+version sync 10/10; DocKit orientation, handoff shape and Trace 3/3;
+explicit idea baseline with the ForgeOS project mapping PASS; all three
+original 4.29.0 documentary files remained byte-exact suffixes. DEV and
+Windows primary checkouts matched the remote main after publication.
+Neon XHigh returned NO_VERDICT as recorded below. This source receipt does
+not accept downstream installation, shared Dossier delivery or runtime.
+Dossier=no_change.
+
 ## 2026-12-03 - D-041 4.30.0 owner packet and final source review
 
 Codex/GPT authored the candidate. Exact `claude-opus-5-5` via first-party

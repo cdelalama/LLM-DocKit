@@ -4,6 +4,40 @@
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
+- Last Updated: 2026-12-03 - Codex: published the D-041 source repair and verified both development checkouts.
+- Current source version: 4.30.0
+- Published source: `a4c829e56d399a388e8c59affe282ba6c44b4b12` on origin/main; Windows and DEV primary checkouts are clean and synchronized.
+- Home Infra admitted the prior 4.29.0 source at `2dc0697c3fcf0c59724bdc02bccd5c4a3987b657`; its 4.30.0 registry reconciliation remains open.
+- D-041 preserves historical HANDOFF/HISTORY/REVIEWS bytes, adds an optional active/history boundary, and keeps copied script test fixtures unchanged. This publication installs no downstream hook or runtime.
+
+## Open work - next concrete step
+
+Reconcile this published 4.30.0 source revision in Home Infra's typed project registry through the project-bound source-only closeout, then adopt `scripts/bump-version.sh`, `scripts/dockit-validate-session.sh` and `scripts/dockit-sync.sh` in downstream projects through their approved sync. Central update-notice client acceptance and the retained Windows path fix remain separate.
+
+## Do Not Touch
+
+Preserve prior published documentary bytes, other sessions' work, secrets, backups and runtime. Do not infer adopter installation, Dossier delivery or runtime acceptance from this source push.
+
+## Trace Anchor
+
+- Role: executor
+- Sent: 2026-12-03 14:43:09 Europe/Madrid (13:43:09 UTC)
+- Subject: `a4c829e` fix(dockit): preserve HANDOFF history in version bumps (4.30.0)
+- Commit time: 2026-12-03 13:38:20 UTC
+- Repo state: Windows and DEV primary main match origin/main at `a4c829e`; this receipt is the only pending task edit.
+- Validation: 10/10 version sync; focused orientation/shape/Trace 3/3; explicit idea baseline PASS; source Opus 5.5/high SOURCE_GO and documentary DELTA_GO; Neon XHigh NO_VERDICT. ForgeOS 0.55 prepush returned SOURCE_ONLY_UNMAPPED, packet SHA-256 `5749463832b3483d92b67e0bb028d97235075f2406de53c721360392b6a2ef3f`, with no matched host rules.
+- Next gate: publish this receipt, then Home Infra source-only registry reconciliation.
+<!-- DOCKIT-STATE:END -->
+
+Dossier=no_change: source protocol repair only; no accepted reader or product milestone changed.
+
+<!-- DOCKIT-STATE:HISTORY -->
+<!-- doc-version: 4.30.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
 - Last Updated: 2026-12-03 - Codex: prepared D-041 historical HANDOFF continuity and copied-script fixture parity.
 - Current source version: 4.30.0
 - Published baseline: 4.29.0 at `3719e744243a3fa6113b21f4cd38fcc48e267bb9` on origin/main.
