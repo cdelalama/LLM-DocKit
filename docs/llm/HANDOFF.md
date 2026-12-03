@@ -1,15 +1,18 @@
-<!-- doc-version: 4.28.1 -->
+<!-- doc-version: 4.29.0 -->
 # LLM-DocKit handoff
 
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
-- Last Updated: 2026-11-29 - Codex: corrected Trace format guidance after an Orca reply used text despite an available HTML card. Earlier: 4.28.0 session-start BACKLOG and 4.27.0 HTML report delivery.
-- Current source version: 4.28.1
+- Last Updated: 2026-12-03 - Codex: reviewed D-040's local pre-push hook after Carlos identified a direct-push gap in platform precedent closeout.
+- Current source version: 4.29.0
 - Publication and downstream adoption are separate.
-- Publication baseline: 4.28.0 on origin/main at `d85c9b3`; verify current origin/main for this change.
+- Publication baseline: 4.28.1 on origin/main at `cc8a3e8`; 4.29.0 is ready for this task's direct main push.
 - Owner: Carlos
-- Session focus: Carlos corrected the Executor recovery and TREK client access
+- Active focus: D-040/DF-070 pre-push source passed Opus 5.5 and Neon R6 delta
+  reviews; native Windows and DEV tests passed with one host-specific skip each.
+  ForgeOS prepush checker and adopter installations are separate next gates.
+- Earlier focus: Carlos corrected the Executor recovery and TREK client access
   analysis and requested durable learning. DF-068, D-039,
   `docs/FAILURE_LEARNING.md` and the optional `failure-learning` check record
   and validate declared cases. Home Infra adopted the narrow guard and
@@ -29,11 +32,14 @@
 
 ## Open work - next concrete step
 
-Validate the 4.28.1 guidance, obtain exact Opus 5.5/high independent GO, then
-publish LLM-DocKit and sync the managed Trace section to Home Infra. Confirm
-the live Orca capability produces the visual directive. The rule cannot
-mechanically prove that an agent pasted the directive; client output remains
-an observed acceptance step.
+Publish reviewed 4.29.0 to main, then implement the ForgeOS prepush checker
+and adopt the project adapter and installed hook per publishing clone. ForgeOS
+owns exact platform review and owner-receipt checks. This DocKit change alone
+does not protect Home Infra or Travel Ledger; GitHub server enforcement is not
+claimed. The exact source review scope and residuals are in REVIEWS.md.
+
+Dossier=no_change: this source-only Git hook contract does not alter a Dossier
+milestone or reader state. Native installed-host adoption is a separate gate.
 
 Dossier=no_change: this corrects a presentation example and fallback wording;
 it does not change the current roadmap milestone, product acceptance or the

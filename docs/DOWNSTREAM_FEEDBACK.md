@@ -9,6 +9,22 @@ This file is **not** synced to downstream projects (see
 `dockit-sync-manifest.yml` → strategy `skip`). It lives in DocKit as the
 maintainer's backlog of protocol-level work suggested by real adoption.
 
+## DF-070 - Reviewed platform precedent can be skipped by direct push
+
+- Observed 2026-12-03 in the Home Infra / Travel Ledger / ForgeOS closeout:
+  a candidate packet, independent review and published owner receipt were
+  planned, but no installed pre-push hook checked them before a direct push.
+  Existing pre-commit hooks check versioning; DocKit/Home CI is PR/manual and
+  Travel Ledger's push CI runs after publication.
+- Protocol response: D-040 adds a portable project pre-push hook, installation
+  check and project-specific adapter contract. ForgeOS owns the actual
+  platform-precedent gate and receipt verification. Adopters must install and
+  qualify the hook on each publishing clone.
+- Status: partially implemented in DocKit source. ForgeOS checker extension,
+  Home/Travel adapters, native installed-host tests and source publication are
+  separate gates. The hook remains locally bypassable; no server-enforcement
+  claim is made.
+
 ## Status legend
 
 - `open` — observed, no fix planned yet

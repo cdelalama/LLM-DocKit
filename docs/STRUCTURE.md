@@ -32,6 +32,8 @@ Document the repository structure here. Replace this paragraph and the example t
 |  +- bump-version.sh            (updates version markers in all tracked files)
 |  +- check-version-sync.sh      (validates version markers match VERSION)
 |  +- pre-commit-hook.sh         (git pre-commit hook template)
+|  +- pre-push-hook.sh           (portable project publication hook)
+|  +- dockit-install-pre-push-hook.sh (installs/verifies pre-push hook)
 |  +- dockit-sync.sh             (sync template to downstream -- template only)
 |  +- dockit-sync-check.sh       (check downstream sync status -- template only)
 |  +- dockit-update-notice.py    (central per-prompt update notice hook -- template only)
@@ -80,6 +82,9 @@ Document the repository structure here. Replace this paragraph and the example t
 | scripts/bump-version.sh | Updates version markers in all tracked files | Required for version bumps |
 | scripts/check-version-sync.sh | Validates version sync across tracked files | Required |
 | scripts/pre-commit-hook.sh | Git pre-commit hook template | Recommended |
+| scripts/pre-push-hook.sh | Dispatches main/master publication to a committed project gate | Opt-in |
+| scripts/dockit-install-pre-push-hook.sh | Installs/checks the local Git pre-push hook without overwriting unmanaged hooks | Opt-in |
+| docs/PRE_PUSH_GATES.md | Project gate contract and local enforcement limits | Copied to adopters |
 | scripts/dockit-validate-session.sh | Validates HANDOFF/HISTORY/DECISIONS/version-sync state | Required for enforcement |
 | scripts/dockit-learning.py | Checks declared failure-learning cases and adoption evidence | Copied to adopters |
 | scripts/test-learning.py | Exercises supported and refused case closures in isolated repos | Source regression test |

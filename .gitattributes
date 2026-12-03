@@ -4,5 +4,10 @@ scripts/dockit-workspace.py text eol=lf
 
 # The installed idea validator is pinned by its exact source bytes.
 scripts/dockit-ideas.py text eol=lf
+
+# Git executes these POSIX entrypoints directly on Windows and Linux.
+scripts/pre-push-hook.sh text eol=lf
+scripts/dockit-install-pre-push-hook.sh text eol=lf
+scripts/project-pre-push-gate.sh text eol=lf
 # POSIX readers count indentation in the project configuration.
 .dockit-config.yml text eol=lf

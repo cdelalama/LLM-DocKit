@@ -1460,3 +1460,28 @@ observed acceptance. The checker cannot detect omitted conversations or
 validate the truth of prose. An open or mitigated case is visible work, not
 permission to claim the affected runtime fixed. `docs/FAILURE_LEARNING.md`
 owns the procedure; project owners own adoption and actual verification.
+
+## D-040 - Local Git pre-push checks guard reviewed platform publication
+
+Date: 2026-12-03. Authority: Carlos required the missing platform precedent
+protocol to be corrected across projects while preserving ordinary direct
+fast-forward publication to the default branch. The candidate/review/owner
+receipt sequence can otherwise be skipped by an ordinary `git push`.
+
+DocKit owns a portable `pre-push` hook, an idempotent installer and an explicit
+project-gate interface. A project may commit a required marker and a
+`scripts/project-pre-push-gate.sh` adapter; the hook invokes it for pushes to
+`main` or `master` only from a clean checkout whose HEAD is that commit, and
+executes its regular-file blob from the proposed commit.
+ForgeOS owns the platform-precedent checker, review and owner receipt semantics
+under D-011. The previous remote commit keeps marker/gate removal from silently
+disabling the next push. Local Git config `dockit.prePushRequired` and a pinned
+gate blob keep a checkout's reviewed gate required across subsequent commits. Installations
+are checked separately on each publishing clone; DocKit sync only copies
+source. An unmanaged existing hook or `core.hooksPath` is never overwritten.
+
+This blocks an ordinary push on an installed clone when the project gate
+refuses. It cannot enforce behavior on uninstalled clones, remote APIs or an
+intentional local hook bypass. Push-triggered CI is after publication. No
+server guarantee or fleet-wide adoption is inferred from this source change.
+See `docs/PRE_PUSH_GATES.md` and DF-070.

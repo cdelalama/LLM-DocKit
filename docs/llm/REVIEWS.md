@@ -1,3 +1,35 @@
+## 2026-12-03 - Pre-push publication guard 4.29.0
+
+Author: Codex/GPT. Source review used exact `claude-opus-5-5` via first-party
+Claude CLI, high effort requested; JSON `modelUsage` confirmed canonical model,
+provider and 4,827 thinking tokens, with no fallback. Google Neon review used
+`gemini-4-neon-xhigh` with XHigh requested; the prior stream on the same runtime
+confirmed `init.model`, but the final R6 JSON did not print raw init metadata.
+Its native conversation was `1e21b334-5f57-4fe7-9f66-af3f7ff284af`.
+The Opus native session was `4e158f19-d73c-4767-87ed-28e676f180c1`.
+Private native evidence remains in Carlos/Codex custody for review by
+2026-12-10 23:59Z; it is not copied into this repository.
+
+Both reviewers initially returned NO_GO on local bypasses. The corrections
+bind the proposed and previous remote commit, reject missing/invalid pins,
+nonregular or empty gate blobs, CR and symlinks, malformed refs, failed status,
+dirty checkout and non-HEAD source. Opus R6 and Neon R6 returned GO on the
+final code delta through staged tree `060f67d825c611dff833fc966b9dd850811758d3`.
+The reviews covered scripts/tests and pointed changes, not a fresh full prose
+audit or server-side GitHub protection.
+
+Native source checks: 15 focused Git cases pass on Windows (one executable-bit
+case skipped by NTFS) and on DEV Linux (one linked-worktree fixture skipped by
+the managed-workspace policy). DEV scratch was removed and verified absent.
+The DocKit validator, version sync, shell syntax and diff check pass. The broad
+validator smoke remains FAIL on both clean 4.28.1 and this 4.29.0 candidate
+on this Windows host with the same five session-identity and three sync-fixture
+failures; no all-smoke PASS is claimed.
+
+Residual: local hooks can be bypassed or absent; ignored files are outside the
+status check; helper code called by a project gate needs its own published pin.
+ForgeOS and adopter installation are separate acceptance gates. Dossier=no_change.
+
 ## 2026-11-29 - Orca Trace presentation 4.28.1
 
 Author: Codex/GPT. Independent reviewer: exact `claude-opus-5-5`, high effort,

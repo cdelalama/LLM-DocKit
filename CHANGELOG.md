@@ -4,6 +4,23 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.29.0] - 2026-12-03
+
+### Added
+
+- Portable Git pre-push hook, safe installer and real-push tests for projects
+  with a committed publication gate. The hook checks pushed ref OIDs, the
+  committed and previous remote gate markers before dispatching the proposed
+  regular-file gate blob to the project-owned checker. Malformed ref lines,
+  unavailable remote OIDs, dirty/non-HEAD checkouts and default-branch deletion
+  fail closed.
+- D-040 and `docs/PRE_PUSH_GATES.md` define installation, adoption and the
+  limits of local enforcement. DF-070 records the direct-push protocol gap.
+
+### Changed
+
+### Fixed
+
 ## [4.28.1] - 2026-11-29
 
 ### Fixed
