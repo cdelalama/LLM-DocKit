@@ -34,7 +34,7 @@
 #
 # Size budget:
 #   Claude Code's SessionStart additionalContext caps around 10,000 chars.
-#   This script emits a compact instruction (~1.5 KB) that POINTS the LLM at
+#   This script emits a compact instruction that POINTS the LLM at
 #   the docs to read; it does NOT concatenate the docs themselves. The
 #   operator's heuristic (code/hook > prose) makes the point of the hook
 #   "force the instruction to be visible", not "ship the content".
@@ -407,6 +407,54 @@ Host intake diagnosis (exit $INTAKE_STATUS): $INTAKE_RESULT
 Resolve missing adoption through the host owner's protocol before new runtime
 work. Legacy unresolved adoption is not authority to stop existing services or
 discard source work. This diagnosis is not runtime or consumer acceptance."
+fi
+
+# A session opened in an old or edited checkout must not silently treat its
+# local HANDOFF as current. This uses only cached Git refs: fetching is the
+# agent's explicit next step, never a side effect of SessionStart.
+CHECKOUT_READY=0
+if command -v timeout >/dev/null 2>&1; then
+    CHECKOUT_STATUS=$(timeout 2 git --no-optional-locks -C "$PROJECT_ROOT" status --porcelain=v2 --branch --untracked-files=no 2>/dev/null) && CHECKOUT_READY=1 || CHECKOUT_READY=0
+fi
+if [ "$CHECKOUT_READY" -eq 1 ]; then
+    CHECKOUT_UPSTREAM="unconfigured-upstream"
+    CHECKOUT_BRANCH="unknown"
+    CHECKOUT_BEHIND="unknown"
+    CHECKOUT_AHEAD="unknown"
+    CHECKOUT_TRACKED="unchanged"
+    while IFS= read -r CHECKOUT_LINE; do
+        case "$CHECKOUT_LINE" in
+            '# branch.head '*) CHECKOUT_BRANCH=${CHECKOUT_LINE#\# branch.head } ;;
+            '# branch.upstream '*) CHECKOUT_UPSTREAM=${CHECKOUT_LINE#\# branch.upstream } ;;
+            '# branch.ab '*)
+                set -- ${CHECKOUT_LINE#\# branch.ab }
+                CHECKOUT_AHEAD=${1#+}
+                CHECKOUT_BEHIND=${2#-}
+                ;;
+            '1 '*|'2 '*|'u '*) CHECKOUT_TRACKED="modified" ;;
+        esac
+    done <<EOF
+$CHECKOUT_STATUS
+EOF
+    case "$CHECKOUT_BEHIND:$CHECKOUT_AHEAD" in
+        *[!0-9:]*|:*|*:|*:*:*) CHECKOUT_BEHIND="unknown"; CHECKOUT_AHEAD="unknown" ;;
+    esac
+    if [ "$CHECKOUT_TRACKED" != "unchanged" ] ||
+       { [ "$CHECKOUT_BEHIND" != "unknown" ] && [ "$CHECKOUT_BEHIND" -gt 0 ]; } ||
+       { [ "$CHECKOUT_AHEAD" != "unknown" ] && [ "$CHECKOUT_AHEAD" -gt 0 ]; } ||
+       [ "$CHECKOUT_BRANCH" = "(detached)" ] ||
+       [ "$CHECKOUT_UPSTREAM" = "unconfigured-upstream" ]; then
+        MESSAGE="$MESSAGE
+
+CHECKOUT STATE (cached refs, no fetch): branch $CHECKOUT_BRANCH; $CHECKOUT_BEHIND behind and $CHECKOUT_AHEAD ahead of $CHECKOUT_UPSTREAM; tracked files $CHECKOUT_TRACKED.
+Fetch before a current-state answer and read the published branch. Preserve
+local changes. A clean task workspace does not resolve an old or modified
+primary checkout: record its owner, finite review date and recovery route."
+    fi
+else
+    MESSAGE="$MESSAGE
+
+CHECKOUT STATE unavailable or over 2 s: inspect Git and fetch before using local documents as current truth."
 fi
 
 # -- Emit ------------------------------------------------------------------

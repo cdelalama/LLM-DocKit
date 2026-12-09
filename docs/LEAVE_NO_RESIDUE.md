@@ -58,6 +58,26 @@ still exists.**
 7. Closeout states what the task created, what it removed and what it kept under
    point 5. "Created nothing disposable" is a valid statement.
 
+## Primary checkout custody
+
+A clean task worktree does not establish that the primary checkout on each host
+is current. At intake and closeout, fetch each relevant origin, compare the
+primary checkout with its published branch, and report behind, ahead, dirty,
+detached, and untracked states separately. Never silently reset or publish
+another session's changes. A held checkout needs a private receipt identifying
+the exact path and content, owner, reason, recovery route, and a finite review
+date. A date triggers review; it never authorizes deletion or publication.
+Discarding or publishing held local state requires the hold owner's or the
+task's explicit authorization; understanding and backing it up alone do not
+grant that authority. A clean checkout that is only behind its published
+branch may be fast-forwarded without a separate approval. Resolve other holds
+by preserving bytes and provenance, obtaining the applicable authority, then
+reconciling. Verify the resulting branch and worktree state on that host. The
+SessionStart warning uses cached Git refs as a prompt to perform this check;
+it cannot prove remote freshness or enforce custody by itself. It does not
+enumerate untracked files; a clean detached or no-upstream checkout receives a
+warning, but the full intake check still has to inspect those states.
+
 ## What counts as residue
 
 Always the task's own things, in every kind of work:

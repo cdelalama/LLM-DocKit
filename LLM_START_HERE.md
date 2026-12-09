@@ -1,6 +1,6 @@
-## DocKit source maintainer context - 2026-12-03
+## DocKit source maintainer context - 2026-12-09
 
-Source version: 4.30.0. Current owner state and next action are in
+Source version: 4.30.1. Current owner state and next action are in
 `docs/llm/HANDOFF.md`; source architecture is in `HOW_TO_USE.md` under
 "Source maintainer context". README, PROJECT_CONTEXT and ARCHITECTURE below
 are distributable starter templates, not an inventory of DocKit runtime.
@@ -8,9 +8,9 @@ This preface is source-only and is removed by the initializer.
 
 ### Open work - next concrete step
 
-4.30.0 corrects D-040 HANDOFF continuity for opted-in projects, adds an
-optional historical boundary for strict current-state and Trace validation,
-and preserves copied script test fixtures during sync. Source review, Home Infra admission,
+4.30.1 adds a bounded SessionStart checkout warning and records primary
+checkout custody in `docs/LEAVE_NO_RESIDUE.md`. The warning uses cached refs;
+fetching and reconciliation remain explicit. Source review, Home Infra admission,
 publication and adopter installation are separate; see the current status in
 `docs/llm/HANDOFF.md`. Separately, central
 update-notice client acceptance remains open. The retained Windows path fix
@@ -23,7 +23,7 @@ Previous source observations are preserved in
 not today's next actions. Existing fleet, DF-058 and recovery obligations remain
 in the current handoff with their owners.
 
-<!-- doc-version: 4.30.0 -->
+<!-- doc-version: 4.30.1 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 

@@ -1,3 +1,37 @@
+<!-- doc-version: 4.30.1 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-09 - Codex: prepared a cached-ref checkout warning after resolving the Travel Ledger primary checkout holds on OCTA and DEV.
+- Current source version: 4.30.1
+- Source status: candidate; published source remains `a4c829e56d399a388e8c59affe282ba6c44b4b12` on origin/main until review and push.
+- Both Travel Ledger primaries now match published 0.19.1. Their old bytes and unpublished DEV commits are in private custody with Carlos as owner and a 2026-12-18 review, not silently deleted or published.
+- The warning does not fetch or reconcile. Adoption into a project's installed hook remains separate from this source release.
+
+## Open work - next concrete step
+
+Finish independent review and validation of `scripts/dockit-bootstrap-context.sh`, publish 4.30.1 source, then update the Home Infra source observation and adopt the published checkout warning in Travel Ledger. Reconcile retained DEV history and images only after Carlos's 2026-12-18 custody review; do not infer deletion or publication authority. Central update-notice client acceptance and the retained Windows path fix remain separate.
+
+## Do Not Touch
+
+Preserve prior published documentary bytes, other sessions' work, secrets, backups and runtime. Do not infer adopter installation, Dossier delivery or runtime acceptance from this source push.
+
+## Trace Anchor
+
+- Role: executor
+- Sent: 2026-12-03 14:43:09 Europe/Madrid (13:43:09 UTC)
+- Subject: `a4c829e` fix(dockit): preserve HANDOFF history in version bumps (4.30.0)
+- Commit time: 2026-12-03 13:38:20 UTC
+- Repo state: Windows and DEV primary main match origin/main at `a4c829e`; this receipt is the only pending task edit.
+- Validation: 10/10 version sync; focused orientation/shape/Trace 3/3; explicit idea baseline PASS; source Opus 5.5/high SOURCE_GO and documentary DELTA_GO; Neon XHigh NO_VERDICT. ForgeOS 0.55 prepush returned SOURCE_ONLY_UNMAPPED, packet SHA-256 `5749463832b3483d92b67e0bb028d97235075f2406de53c721360392b6a2ef3f`, with no matched host rules.
+- Next gate: publish this receipt, then Home Infra source-only registry reconciliation.
+<!-- DOCKIT-STATE:END -->
+
+Dossier=no_change: source protocol repair only; no accepted reader or product milestone changed.
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.30.0 -->
 # LLM-DocKit handoff
 

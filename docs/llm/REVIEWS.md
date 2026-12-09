@@ -1,3 +1,18 @@
+## 2026-12-09 - 4.30.1 checkout warning source review
+
+Codex authored the SessionStart checkout warning and primary-custody rule.
+Independent reviewer Claude Opus 5.5 (`claude-opus-5-5`, high requested and
+reported by the dispatch) inspected staged tree `99f67683` and returned
+SOURCE_NO_GO for an optional Git index write, an unbounded status call and
+ambiguous disposal authority. Codex corrected those and added a no-index-write
+regression, two-second timeout and explicit hold-owner authority. The narrow
+Opus follow-up rejected `1100b1c` because it rewrote the prior HANDOFF and
+returned SOURCE_GO for `ed258885`, whose prior HANDOFF is a byte-exact suffix.
+The reviewer ran three focused checkout tests, version sync and DocKit
+validation. It did not qualify downstream hook installation, remote freshness,
+NAS runtime or a ticket upload. Dispatches: `ctx_8036372aaed0` and
+`ctx_6540e468ff69`.
+
 ## 2026-12-03 - 4.30.0 publication and documentary delta
 
 The reviewed source was published by normal fast-forward at

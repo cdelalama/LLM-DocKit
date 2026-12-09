@@ -4,6 +4,12 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.30.1] - 2026-12-09
+
+### Added
+
+- SessionStart warns when the current checkout is behind its cached upstream or has tracked local changes. The warning performs no fetch or mutation and directs agents to preserve local work with a named owner and review date.
+
 ## [4.30.0] - 2026-12-03
 
 ### Added
