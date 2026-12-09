@@ -10,8 +10,8 @@ This preface is source-only and is removed by the initializer.
 
 4.30.1 adds a bounded SessionStart checkout warning and records primary
 checkout custody in `docs/LEAVE_NO_RESIDUE.md`. The warning uses cached refs;
-fetching and reconciliation remain explicit. Source review, Home Infra admission,
-publication and adopter installation are separate; see the current status in
+fetching and reconciliation remain explicit. Source 4.30.1 is published; Home Infra source observation and adopter
+installation remain separate; see the current status in
 `docs/llm/HANDOFF.md`. Separately, central
 update-notice client acceptance remains open. The retained Windows path fix
 in `scripts/dockit-init-project.sh` remains for DocKit maintainer review. See

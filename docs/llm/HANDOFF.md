@@ -4,6 +4,39 @@
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
+- Last Updated: 2026-12-09 - Codex: published 4.30.1 at `a7d2fbb8bf64119a99885b5396ece9e1b3417894` after Opus 5.5 source review and the published ForgeOS source-only pre-push check.
+- Current source version: 4.30.1
+- Windows `main` and the published remote agree. The DEV validation workspace is closing through its parent-owned record.
+- This source publication does not install the checkout warning in adopters or change runtime. Home Infra source observation and adopter sync remain open.
+
+## Open work - next concrete step
+
+Publish and verify `docs/llm/work/checkout-warning-gate-20261209.json`, retire its managed checkout, then reconcile the DocKit source observation in Home Infra and adopt the published checkout warning in Home Infra and Travel Ledger. Carlos deferred the real TREK ticket test. Preserve the retained private Travel Ledger custody until its owner review.
+
+## Do Not Touch
+
+Preserve other sessions' work, secrets, backups and runtime. Do not infer adopter installation, Dossier delivery or runtime acceptance from this source push.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-09
+- Subject: `a7d2fbb` fix(dockit): surface stale checkout custody at session start
+- Commit time: 2026-12-09 04:21:19 UTC
+- Repo state: Windows main and origin/main agree at `a7d2fbb`; DEV source primary is at the previous published commit and the validation worktree is at `a7d2fbb` with this administrative record pending.
+- Validation: Opus 5.5 SOURCE_GO on the 4.30.1 source; 10/10 version sync; 3/3 checkout tests; DocKit PASS; ForgeOS prepush `SOURCE_ONLY_UNMAPPED` packet `3dab0b8c2a65dee3979c69b93914baeed249c837fde94073c139d970c2dbb989` on the source commit.
+- Next gate: publish this record, then Home source observation and adopter sync.
+<!-- DOCKIT-STATE:END -->
+
+Dossier=no_change: administrative source publication record only.
+
+<!-- DOCKIT-STATE:HISTORY -->
+<!-- doc-version: 4.30.1 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
 - Last Updated: 2026-12-09 - Codex: prepared a cached-ref checkout warning after resolving the Travel Ledger primary checkout holds on OCTA and DEV.
 - Current source version: 4.30.1
 - Source status: candidate; published source remains `a4c829e56d399a388e8c59affe282ba6c44b4b12` on origin/main until review and push.

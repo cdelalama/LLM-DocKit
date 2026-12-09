@@ -1,5 +1,7 @@
 # Parent-owned task workspaces
 
+- [checkout-warning-gate-20261209](work/checkout-warning-gate-20261209.json): closed; source-gate
+
 Host locations: run `task-workspace status --project .`.
 
 ## Current reconciliation - 2026-11-26

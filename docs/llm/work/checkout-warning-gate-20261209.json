@@ -1,0 +1,10 @@
+{
+  "artifacts": [],
+  "branch": "",
+  "id": "checkout-warning-gate-20261209",
+  "next_step": "LLM-DocKit 4.30.1 source published at a7d2fbb after Opus 5.5 SOURCE_GO and ForgeOS prepush SOURCE_ONLY_UNMAPPED using the Travel Ledger managed Home view; export this record, publish it, verify parent and retire this task workspace",
+  "project": "LLM-DocKit",
+  "purpose": "source-gate",
+  "schema": 1,
+  "state": "closed"
+}
