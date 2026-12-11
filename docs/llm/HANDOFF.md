@@ -6,7 +6,12 @@
 
 - Last Updated: 2026-12-11 - Codex: published the reviewed scoped adoption and workspace evidence release at `35780b7`.
 - Current source version: 4.31.0
-- DEV's central copy matches the published source. A real Claude session observed the notice. The two Rolodex workspace-evidence helpers were applied, read back and published. ForgeOS 1.8.0 is active on DEV.
+- DEV's central copy matches the published source. A fresh Claude session emitted
+  the new checkout lag notice in native SessionStart output (session
+  `0f7b1e0f-b328-451e-bc42-4845681971f2`, line SHA-256 `c2fb38973b70801a64f061e9f1565b3a597baf4962aa90ab1ab6735847bcb836`).
+  A resumed Claude session separately received the central version update notice.
+- The two Rolodex workspace-evidence helpers were applied, read back and
+  published. ForgeOS 1.8.0 is active on DEV.
 
 ## Open work - next concrete step
 
@@ -27,7 +32,7 @@ records and rollback evidence. The fleet inventory is diagnostic.
 - Subject: `35780b7` feat: qualify scoped managed helper adoption
 - Commit time: 2026-12-11 18:43:53 UTC
 - Repo state: published source observed in Home Infra and this detached managed closeout.
-- Validation: published exact bytes, 161 validator smoke checks, live Claude notice, and selective Rolodex readback.
+- Validation: published exact bytes, 161 validator smoke checks, native Claude startup and resumed update notices, and selective Rolodex readback.
 - Next gate: publish this exact administrative closeout and retire its task checkout.
 - Dossier: no change for a task custody receipt
 

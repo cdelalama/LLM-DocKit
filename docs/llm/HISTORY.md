@@ -1,3 +1,5 @@
+- 2026-12-11 - Codex - Verify the native Claude fresh-start notice separately from the resumed session update notice. Trace: role=executor; state=claude-startup-observed; validation=native-SessionStart-c2fb38973b70; next=separate-Codex-client-trust. Dossier=no_change.
+
 - 2026-12-11 - Codex - Record published 4.31.0 scoped adoption, verified real DEV pilot and parent-owned workspace closure. Trace: role=executor; state=compatibility-released-and-scoped-pilot-verified; validation=exact-published-bytes-and-live-client-proof; next=retire-scope-worktree-and-verify-additional-clients. Dossier=no_change.
 
 - 2026-12-11 - Codex - Prepare typed workspace-cleanup evidence and exact copy-only adoption in linked checkouts. Preserve legacy return codes and text. Trace: role=executor; state=scoped-adoption-candidate; validation=targeted-adoption-and-validator; next=exact-source-review.
