@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh the approved central LLM-DocKit and ForgeOS sources
+ConditionPathIsDirectory=%h/src/LLM-DocKit/.git
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 -I %h/src/LLM-DocKit/scripts/dockit-update-notice.py refresh-sources --apply
+TimeoutStartSec=130

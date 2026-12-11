@@ -1,3 +1,38 @@
+<!-- doc-version: 4.32.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-11 - Codex: prepare central DocKit and ForgeOS source refresh and per-client freshness notices on DEV.
+- Current source version: 4.32.0
+- Both exact DocKit hooks were trusted through the two DEV Codex profiles' native review. A real Codex startup in Rolodex received the published notice.
+
+## Open work - next concrete step
+
+Review and publish `scripts/dockit-update-notice.py` and the user timer in
+`scripts/systemd/dockit-toolkit-refresh.timer`, verify the normal DEV startup
+and preserve the existing separate activation and adoption gates.
+
+## Do Not Touch
+
+Keep adopter edits, installed capabilities and rollback history under their
+existing owner rules. Refresh only the two approved central repositories.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-11
+- Subject: `4b14368` docs: verify the native Claude startup notice
+- Commit time: 2026-12-11 19:22:47 UTC
+- Repo state: candidate from published 4b14368 in a managed DEV review checkout.
+- Validation: published hook trust and live Codex notice, plus focused Git refresh fixtures.
+- Next gate: exact independent review and normal source publication.
+- Dossier: no change before DEV refresh activation.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.31.0 -->
 # LLM-DocKit handoff
 

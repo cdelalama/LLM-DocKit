@@ -21,8 +21,11 @@ first INSTALL_GRACE_DAYS after `install`, their first prompt gets one notice
 worded as "may be newer" (the session's loaded version is unknown); afterwards
 a missing baseline is recorded silently.
 
-It never contacts the network, never edits a project, and never runs dockit-sync:
-project template files stay operator-gated.
+Hooks inspect the local published refs for both toolkits and never contact
+the network or edit a project. The explicit refresh-sources command contacts
+the two approved origins and fast-forwards their clean central checkouts
+with --apply. Project templates and installed ForgeOS helpers retain their
+separate adoption and activation checks.
 
 State: one bounded JSON file plus one persistent lock under
 $XDG_STATE_HOME/LLM-DocKit/ (absolute XDG value only; default ~/.local/state).
@@ -61,6 +64,8 @@ BEGIN = "# --- LLM-DocKit Codex update-notice hooks: BEGIN ---"
 END = "# --- LLM-DocKit Codex update-notice hooks: END ---"
 EVENTS = (("start", "SessionStart"), ("prompt", "UserPromptSubmit"))
 META = "__meta__"
+PUBLISHED = "refs/remotes/origin/main"
+FORGEOS_HELPER = Path(".local/libexec/forgeos/task-workspace.py")
 
 
 def hook_command(event: str) -> str:
@@ -128,11 +133,11 @@ def dockit_project(cwd: str) -> Path | None:
     return root if root is not None and (root / "LLM_START_HERE.md").is_file() else None
 
 
-def git_output(root: Path, *args: str) -> bytes:
+def git_output(root: Path, *args: str, timeout: int = 3) -> bytes:
     env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
     return subprocess.run(
-        ["git", "-C", str(root), *args], capture_output=True, timeout=3, check=True,
-        env={**env, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1"},
+        ["git", "-C", str(root), *args], capture_output=True, timeout=timeout, check=True,
+        env={**env, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1", "GIT_TERMINAL_PROMPT": "0"},
     ).stdout
 
 
@@ -216,6 +221,92 @@ def startup_adoption_notice(cwd: str) -> None:
               f"Inspect the affected checkout with {sync} --dry-run --project {shlex.quote(str(root))}.")
 
 
+def toolkits() -> tuple[tuple[str, Path, str], ...]:
+    return (
+        ("LLM-DocKit", DOCKIT_ROOT, "https://github.com/cdelalama/LLM-DocKit.git"),
+        ("ForgeOS", DOCKIT_ROOT.parent / "forgeos", "https://github.com/cdelalama/forgeos.git"),
+    )
+
+
+def refresh_sources(apply: bool) -> int:
+    """Keep central source current without modifying adopter checkouts or installed tools."""
+    status = 0
+    for label, root, origin in toolkits():
+        try:
+            if not (root / ".git").is_dir() or root.resolve() != root:
+                raise ValueError("the primary checkout is unavailable")
+            configured = git_output(root, "config", "--local", "--get-all", "remote.origin.url").decode().splitlines()
+            effective = git_output(root, "remote", "get-url", "--all", "origin").decode().splitlines()
+            if configured != [origin] or effective != [origin]:
+                raise ValueError("origin differs from the approved toolkit repository")
+            git_output(root, "fetch", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "origin",
+                       f"+refs/heads/main:{PUBLISHED}", timeout=35)
+            published = git_output(root, "rev-parse", PUBLISHED).decode().strip()
+            head = git_output(root, "rev-parse", "HEAD").decode().strip()
+            if head != published and apply:
+                branch = git_output(root, "symbolic-ref", "--quiet", "HEAD").decode().strip()
+                if branch != "refs/heads/main" or git_output(root, "status", "--porcelain"):
+                    print(f"{label}: latest {published[:12]}; local work preserved at {head[:12]}.")
+                    continue
+                git_output(root, "merge-base", "--is-ancestor", head, published)
+                git_output(root, "merge", "--ff-only", "--no-overwrite-ignore", published, timeout=20)
+                head = git_output(root, "rev-parse", "HEAD").decode().strip()
+            print(f"{label}: checkout {head[:12]}; published {published[:12]}.")
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            # Never include subprocess stderr, which may contain a transport credential.
+            print(f"{label}: refresh could not be verified ({type(error).__name__}).", file=sys.stderr)
+            status = 1
+    return status
+
+
+def toolkit_status() -> tuple[str, list[str]]:
+    revisions = []
+    messages = []
+    for label, root, _ in toolkits():
+        if not (root / ".git").exists():
+            continue
+        try:
+            head, published = git_output(root, "rev-parse", "HEAD", PUBLISHED, timeout=1).decode().splitlines()
+            version = git_output(root, "show", f"{published}:VERSION", timeout=1).decode().strip()
+            if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+                raise ValueError("invalid version marker")
+            revisions.append(f"{label}/{head}/{published}")
+            if head != published:
+                messages.append(f"{label}: central source {head[:12]} differs from fetched "
+                                f"{version} ({published[:12]}). Use the approved central refresh.")
+            if label == "ForgeOS":
+                helper = Path.home() / FORGEOS_HELPER
+                if helper.is_file() and helper.read_bytes() != git_output(
+                    root, "show", f"{published}:scripts/task-workspace.py", timeout=1
+                ):
+                    messages.append(f"ForgeOS: installed task-workspace differs from fetched "
+                                    f"{version} ({published[:12]}). Verify the reviewed activation "
+                                    "before replacing the installed helper.")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            messages.append(f"{label}: installed and fetched source could not be compared.")
+    return "|".join(revisions + messages), messages
+
+
+def emit_toolkit_notice(session: str, cwd: str) -> None:
+    if dockit_project(cwd) is None:
+        return
+    stamp, messages = toolkit_status()
+    if not stamp:
+        return
+    key = f"toolkits/{session}"
+    with State() as state:
+        seen = state.data.get(key)
+        if isinstance(seen, dict) and seen.get("v") == stamp:
+            return
+        if messages:
+            print("\n".join(messages), flush=True)
+        elif seen:
+            print("Central toolkit sources changed. Reload the current project instructions before dependent work.",
+                  flush=True)
+        state.data[key] = {"t": int(time.time()), "v": stamp}
+        state.save()
+
+
 def run_hook(event: str) -> int:
     try:
         payload = json.load(sys.stdin)
@@ -230,6 +321,8 @@ def run_hook(event: str) -> int:
     fresh_start = str(payload.get("source") or "startup") in ("startup", "clear")
     if event == "start" and fresh_start:
         startup_adoption_notice(cwd)
+    if event == "prompt" or fresh_start:
+        emit_toolkit_notice(session, cwd)
     now = int(time.time())
 
     # Phase 1 (locked, cheap): is anything due?
@@ -558,6 +651,8 @@ def main(argv: list[str]) -> int:
     adoption.add_argument("--project", required=True, type=Path)
     adoption.add_argument("--revision", required=True)
     adoption.add_argument("paths", nargs="+")
+    refresh = sub.add_parser("refresh-sources", help="fetch the two approved central toolkit sources")
+    refresh.add_argument("--apply", action="store_true", help="fast-forward clean primary toolkit checkouts")
     for name in ("install", "uninstall"):
         p = sub.add_parser(name)
         p.add_argument("--claude-settings", action="append", default=[], type=Path)
@@ -570,6 +665,8 @@ def main(argv: list[str]) -> int:
             return 0
     if args.cmd == "adoption-status":
         return adoption_status(args.project, args.revision, args.paths)
+    if args.cmd == "refresh-sources":
+        return refresh_sources(args.apply)
     install = args.cmd == "install"
     if not args.claude_settings and not args.codex_config:
         parser.error("give at least one --claude-settings or --codex-config")

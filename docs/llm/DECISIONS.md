@@ -1458,6 +1458,21 @@ The startup hook remains advisory and a selective run does not update the
 adoption version of the entire template. Home Infra D-052 owns which changes
 are required for each operation and the coordinated activation.
 
+### Both toolkit sources on DEV
+
+On 2026-12-11 Carlos requested that Codex deliver its toolkit notices and
+automatically keep the central ForgeOS and LLM-DocKit sources current. A
+separate DEV user timer checks the two approved origins every 15 minutes
+and fast-forwards their clean central main checkouts. It leaves local
+changes and diverged histories under their current ownership.
+
+Startup and prompt hooks read the fetched references. They identify a
+stale central checkout, and separately identify a ForgeOS task-workspace
+installation whose bytes differ from the published source. Project
+templates still use their operation-specific approved pin and installed
+ForgeOS tools still require their existing activation evidence. The two
+Codex notice commands retain their per-profile hook trust review.
+
 ## D-039 - Operator corrections enter a checked learning register
 
 Date: 2026-11-27. Authority: Carlos asked Home Infra and DocKit to learn from

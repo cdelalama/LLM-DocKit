@@ -1,4 +1,4 @@
-<!-- doc-version: 4.31.0 -->
+<!-- doc-version: 4.32.0 -->
 # Codex CLI Integration
 
 LLM-DocKit's session-start onboarding uses `scripts/dockit-bootstrap-context.sh`.
@@ -85,6 +85,24 @@ keeps its baseline. Sessions that began before installation get one notice
 worded "may be older" on their next prompt during the first 7 days after
 install; later, a missing baseline is recorded silently. The notice never syncs
 project files; it names the operator-gated dry run when a project lags.
+
+### DEV central source refresh
+
+The reviewed user service and timer live in `scripts/systemd/`. Their
+scheduled command is `dockit-update-notice.py refresh-sources --apply`.
+The command checks the exact two configured and effective Git origins,
+refreshes only their cached default-branch references, and fast-forwards
+only a clean central main checkout whose history is an ancestor. The
+15-minute timer runs outside Codex and Claude. Check the latest result
+with `systemctl --user status dockit-toolkit-refresh.timer` and
+`journalctl --user -u dockit-toolkit-refresh.service -n 15`.
+
+Adopted project hooks report their own template state. They also report
+source lag or installed ForgeOS helper drift against the fetched reference.
+An installed helper is activated through its reviewed owner workflow and
+templates are applied using the relevant approved pinned scope. Approve
+only the exact intended SessionStart and UserPromptSubmit entries for
+each profile before relying on Codex notices.
 
 ## Ownership
 

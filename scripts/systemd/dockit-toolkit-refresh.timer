@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for approved central toolkit updates every 15 minutes
+
+[Timer]
+OnStartupSec=2min
+OnUnitActiveSec=15min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

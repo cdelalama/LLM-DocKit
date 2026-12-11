@@ -4,6 +4,16 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.32.0] - 2026-12-11
+
+### Added
+
+- Check both central toolkit sources on DEV and report ForgeOS installed-helper drift separately from source changes.
+
+### Changed
+
+### Fixed
+
 ## [4.31.0] - 2026-12-11
 
 ### Added

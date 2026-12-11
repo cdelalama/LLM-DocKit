@@ -320,6 +320,49 @@ def main() -> int:
         except ValueError:
             check("verify is type-sensitive", True)
 
+        # A published source update is safe to apply only to the clean primary.
+        with tempfile.TemporaryDirectory(prefix="toolkit-refresh-", dir=tmp) as fixture:
+            fixture = Path(fixture)
+            upstream, central = fixture / "upstream", fixture / "central"
+            upstream.mkdir()
+            git(upstream, "init", "-qb", "main")
+            git(upstream, "config", "user.name", "Toolkit test")
+            git(upstream, "config", "user.email", "toolkit@example.invalid")
+            (upstream / "VERSION").write_text("1.0.0\n")
+            (upstream / "scripts").mkdir()
+            (upstream / "scripts" / "task-workspace.py").write_text("old helper\n")
+            git(upstream, "add", ".")
+            git(upstream, "commit", "-qm", "initial")
+            old = git(upstream, "rev-parse", "HEAD")
+            git(fixture, "clone", "-q", str(upstream), str(central))
+            (upstream / "VERSION").write_text("2.0.0\n")
+            (upstream / "scripts" / "task-workspace.py").write_text("new helper\n")
+            git(upstream, "commit", "-qam", "update")
+            latest = git(upstream, "rev-parse", "HEAD")
+            mock_helper = fixture / "installed-task-workspace.py"
+            mock_helper.write_text("old helper\n")
+            mod.FORGEOS_HELPER = mock_helper
+            mod.toolkits = lambda: (("ForgeOS", central, str(upstream)),)
+            check("fetch-only updates the observed ref but preserves the checkout",
+                  mod.refresh_sources(False) == 0 and git(central, "rev-parse", "HEAD") == old
+                  and git(central, "rev-parse", "origin/main") == latest)
+            _, messages = mod.toolkit_status()
+            check("notice distinguishes lagging ForgeOS source from the installed helper",
+                  len(messages) == 2 and "central source" in messages[0] and "installed task-workspace" in messages[1])
+            (central / "VERSION").write_text("local edit\n")
+            check("refresh preserves a dirty central checkout",
+                  mod.refresh_sources(True) == 0 and git(central, "rev-parse", "HEAD") == old
+                  and (central / "VERSION").read_text() == "local edit\n")
+            (central / "VERSION").write_text("1.0.0\n")
+            check("refresh fast-forwards a clean central checkout",
+                  mod.refresh_sources(True) == 0 and git(central, "rev-parse", "HEAD") == latest
+                  and mock_helper.read_text() == "old helper\n")
+            _, messages = mod.toolkit_status()
+            check("updated source does not imply installed helper activation",
+                  len(messages) == 1 and "installed task-workspace" in messages[0])
+            git(central, "remote", "set-url", "origin", str(fixture / "unapproved"))
+            check("refresh refuses a changed toolkit origin", mod.refresh_sources(True) == 1)
+
         # Partial multi-target failure keeps the grace record.
         st_home = tmp / "state2"
         good = tmp / "good.json"

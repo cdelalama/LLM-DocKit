@@ -1,3 +1,5 @@
+- 2026-12-11 - Codex - Trust the two exact published DEV Codex notices in both profiles and prepare scheduled clean central DocKit and ForgeOS source refresh. Keep workload-specific adoption and installed helper activation independent. Trace: role=executor; state=dual-toolkit-refresh-candidate; validation=real-Codex-startup-and-focused-git-checks; next=source-review-and-dev-timer-proof. Dossier=no_change before activation.
+
 - 2026-12-11 - Codex - Verify the native Claude fresh-start notice separately from the resumed session update notice. Trace: role=executor; state=claude-startup-observed; validation=native-SessionStart-c2fb38973b70; next=separate-Codex-client-trust. Dossier=no_change.
 
 - 2026-12-11 - Codex - Record published 4.31.0 scoped adoption, verified real DEV pilot and parent-owned workspace closure. Trace: role=executor; state=compatibility-released-and-scoped-pilot-verified; validation=exact-published-bytes-and-live-client-proof; next=retire-scope-worktree-and-verify-additional-clients. Dossier=no_change.
