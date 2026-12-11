@@ -1465,6 +1465,11 @@ automatically keep the central ForgeOS and LLM-DocKit sources current. A
 separate DEV user timer checks the two approved origins every 15 minutes
 and fast-forwards their clean central main checkouts. It leaves local
 changes and diverged histories under their current ownership.
+This explicit DEV rollout includes the hooks and commands that execute
+directly from those two checkouts. Reviewed publication to either approved
+main can therefore take effect on DEV at the next refresh without a separate
+local installation step. Installed copies such as task-workspace and
+downstream project files retain their separate activation paths.
 
 Startup and prompt hooks read the fetched references. They identify a
 stale central checkout, and separately identify a ForgeOS task-workspace
