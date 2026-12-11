@@ -1,3 +1,41 @@
+<!-- doc-version: 4.31.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-11 - Codex: prepared scoped workspace evidence and managed-file adoption for the Home Infra operation-specific protocol.
+- Current source version: 4.31.0
+- The startup notice is advisory. The scoped check reads actual helper bytes against the exact approved revision.
+
+## Open work - next concrete step
+
+Review the exact candidate for `scripts/dockit-update-notice.py`,
+`scripts/dockit-sync.sh` and `scripts/dockit-validate-session.sh`; prove one
+linked checkout can run the standard notice, inspect and apply an authorized
+pin, and verify it before a dependent operation. Keep the 4.30.1 Windows and
+Travel Ledger backlog below.
+
+## Do Not Touch
+
+Preserve active checkouts, local edits, operator credentials, resolved policy,
+and unrelated repository work. Rollout requires separately verified clients.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-11
+- Subject: coordinated managed adoption and workspace evidence after `202f11f` (docs: close published 4.30.1 validation workspace)
+- Commit time: 2026-12-09 14:50:43 UTC
+- Repo state: candidate from published DocKit `202f11f0` in the managed DEV review checkout
+- State: scoped-adoption-candidate
+- Validation: linked-worktree and pinned-copy regression tests
+- Next: exact source review and guarded publication
+- Dossier: no change before pilot acceptance
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.30.1 -->
 # LLM-DocKit handoff
 

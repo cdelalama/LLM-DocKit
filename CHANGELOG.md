@@ -4,6 +4,16 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.31.0] - 2026-12-11
+
+### Added
+
+- Report versioned workspace evidence alongside the original validator result. Detect a lagging linked checkout at startup and support scoped readback and pinned sync of managed helper files.
+
+### Changed
+
+### Fixed
+
 ## [4.30.1] - 2026-12-09
 
 ### Added

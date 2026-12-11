@@ -52,8 +52,8 @@ def main() -> int:
             check(f"hook {event} exits 0", r.returncode == 0, r.stderr)
             return r.stdout
 
-        # Baseline and silence.
-        check("start is silent", hook("start", "s1", proj) == "")
+        # A fresh session reports lag already present in an adopted checkout.
+        check("start reports existing adoption lag", "checkout at 0.9.0" in hook("start", "s1", proj))
         check("same version prompt silent", hook("prompt", "s1", proj) == "")
         mtime = state.stat().st_mtime_ns
         hook("prompt", "s1", proj)
@@ -64,12 +64,70 @@ def main() -> int:
 
         # Change, then recurring SessionStart (resume/compact) must not consume it.
         version.write_text("1.1.0\n")
-        check("resume start silent", hook("start", "s1", proj) == "")
+        resumed = json.dumps({"session_id": "s1", "cwd": str(proj), "source": "resume"})
+        check("resume start silent", hook("start", "s1", proj, raw=resumed) == "")
         out = hook("prompt", "s1", proj)
         check("notice survives recurring SessionStart", "from 1.0.0 to 1.1.0" in out, out)
         check("reload command quoted", "'" in out and "dockit-bootstrap-context.sh' --human --project" in out, out)
         check("template lag reported without syncing", "at 0.9.0" in out and "operator-gated" in out, out)
         check("notice fires once", hook("prompt", "s1", proj) == "")
+
+        def git(path: Path, *args: str) -> str:
+            executable = "/usr/bin/git" if sys.platform.startswith("linux") else "git"
+            result = subprocess.run([executable, "-C", str(path), *args], env=env,
+                                    check=True, capture_output=True, text=True)
+            return result.stdout.strip()
+
+        git(root, "init", "-qb", "main")
+        managed = "scripts/dockit-leftovers.py"
+        (root / "dockit-sync-manifest.yml").write_text(f"schema_version: 1\nfiles:\n- path: {managed} strategy: copy\n")
+        (root / managed).write_text("approved\n")
+        git(root, "add", "dockit-sync-manifest.yml", managed)
+        git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "approved")
+        pin = git(root, "rev-parse", "HEAD")
+        git(root, "update-ref", "refs/remotes/origin/main", pin)
+        linked = tmp / "linked"
+        git(root, "worktree", "add", "--detach", str(linked), pin)
+        (linked / "LLM_START_HERE.md").write_text("x\n")
+        (linked / ".dockit-enabled").touch()
+        git_dir = Path(git(linked, "rev-parse", "--absolute-git-dir"))
+        (git_dir / ".dockit").mkdir()
+        (git_dir / ".dockit" / "state.yml").write_text("template_version: 0.8.0\n")
+        check("start reads the actual linked checkout's state", "checkout at 0.8.0" in hook("start", "linked", linked))
+        status = ("adoption-status", "--project", str(linked), "--revision", pin, managed)
+        check("pinned managed helper bytes read back", run(*status).returncode == 0)
+        (linked / managed).write_text("local edit\n")
+        stale = run(*status)
+        check("local managed edit remains stale and intact", stale.returncode == 3
+              and json.loads(stale.stdout)["stale"] == [managed]
+              and (linked / managed).read_text() == "local edit\n", stale.stdout)
+        check("outside-manifest paths rejected", run(*status, "VERSION").returncode == 1)
+
+        sync = root / "scripts" / "dockit-sync.sh"
+        shutil.copy2(SOURCE.with_name(sync.name), sync)
+        git(root, "add", sync.as_posix())
+        (root / managed).write_text("new approved\n")
+        git(root, "add", managed)
+        git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "upgrade")
+        newer = git(root, "rev-parse", "HEAD")
+        git(root, "update-ref", "refs/remotes/origin/main", newer)
+        sync_options = ("--pinned-copy", pin, newer, "--project", str(linked), "--only", managed)
+
+        def pinned_sync(mode: str) -> subprocess.CompletedProcess:
+            return subprocess.run(["sh", str(sync), mode, *sync_options], env=env, capture_output=True, text=True)
+
+        conflict = pinned_sync("--apply")
+        check("pinned sync protects local managed edits", conflict.returncode != 0
+              and (linked / managed).read_text() == "local edit\n", conflict.stdout + conflict.stderr)
+        (linked / managed).write_text("approved\n")
+        dry = pinned_sync("--dry-run")
+        check("pinned sync dry run leaves old bytes in place", dry.returncode == 0
+              and (linked / managed).read_text() == "approved\n", dry.stdout + dry.stderr)
+        applied = pinned_sync("--apply")
+        check("pinned sync applies the approved copy", applied.returncode == 0
+              and (linked / managed).read_text() == "new approved\n", applied.stdout + applied.stderr)
+        check("pinned adopted bytes read back", run("adoption-status", "--project", str(linked),
+                                                    "--revision", newer, managed).returncode == 0)
 
         # Non-DocKit prompt must not consume the change.
         hook("start", "s2", proj)

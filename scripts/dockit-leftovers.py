@@ -209,28 +209,29 @@ def main():
     data, limit = ledger(root)
     if limit:
         limits.append(limit)
-    new, legacy, self_closed = [], 0, False
+    new, findings, legacy, self_closed = [], [], 0, False
     for ident, item in sorted((data or {}).get('items', {}).items()):
         try:
             if item['record']['state'] != 'closed' or item.get('phase') in ('retired', 'checkout-retired'):
                 continue
-            if Path(item['path']).resolve() == current and current != primary:
+            path = Path(item['path']).resolve()
+            if path == current and current != primary:
                 self_closed = True  # A session cannot remove the checkout it runs in.
             elif item.get('created'):
                 new.append(ident)
+                findings.append({
+                    'code': 'closed_workspace_unretired',
+                    'project': (data or {}).get('project'),
+                    'task': ident,
+                    'path': str(path),
+                    'phase': item.get('phase'),
+                    'created_at': item['created'],
+                    'parent_documentation': item.get('parent_documentation'),
+                })
             else:
                 legacy += 1
         except (KeyError, TypeError, OSError):
             limits.append('ledger item %s unreadable' % ident)
-    if args.json:
-        kinds = [c.split(':', 1)[0] + (':' + c.split(':', 1)[1].split('/', 1)[0] if c.startswith('branch:') else '') for c in candidates]
-        emit(json.dumps({'project': root.name, 'worktrees': kinds.count('worktree'),
-                         'local_branches': kinds.count('branch:heads'), 'origin_branches': kinds.count('branch:remotes'),
-                         'closed_unretired': len(new), 'legacy_closed': legacy, 'residue_files': len(residue),
-                         'current_checkout_closed': self_closed,
-                         'coverage': 'partial' if limits else 'complete',
-                         'git_coverage': 'complete' if git_complete else 'unknown', 'limits': limits}))
-        return 1 if new else (3 if candidates or legacy or residue or limits or self_closed else 0)
     hint = 'retire with task-workspace retire --project %s --task ID (or retire-branches)' % root.name
     left = []
     if residue:
@@ -239,16 +240,29 @@ def main():
                     ' allow-list a kept file under residue_allow in .dockit-config.yml, report the rest to its owner'
                     % (len(residue), ', '.join(map(shown, residue[:5])), more))
     if new:
-        emit('; '.join(['%d closed workspace(s) not retired: %s; %s' % (len(new), ', '.join(new), hint)] + left + limits)); return 1
-    notes = []
-    if candidates or legacy:
-        notes.append('%d merged worktree/branch candidate(s) and %d legacy closed workspace(s) to retire; %s' % (len(candidates), legacy, hint))
-    notes += left
-    if self_closed:
-        notes.append('this closed task checkout must be retired from the primary after the session ends')
-    if notes or limits:
-        emit('; '.join(notes + limits)); return 3
-    emit('No workspaces, branches or backup/temporary files left behind'); return 0
+        message = '; '.join(['%d closed workspace(s) not retired: %s; %s' % (len(new), ', '.join(new), hint)] + left + limits)
+        code = 1
+    else:
+        notes = []
+        if candidates or legacy:
+            notes.append('%d merged worktree/branch candidate(s) and %d legacy closed workspace(s) to retire; %s' % (len(candidates), legacy, hint))
+        notes += left
+        if self_closed:
+            notes.append('this closed task checkout must be retired from the primary after the session ends')
+        message = '; '.join(notes + limits) or 'No workspaces, branches or backup/temporary files left behind'
+        code = 3 if notes or limits else 0
+    if args.json:
+        kinds = [c.split(':', 1)[0] + (':' + c.split(':', 1)[1].split('/', 1)[0] if c.startswith('branch:') else '') for c in candidates]
+        emit(json.dumps({'project': root.name, 'worktrees': kinds.count('worktree'),
+                         'local_branches': kinds.count('branch:heads'), 'origin_branches': kinds.count('branch:remotes'),
+                         'closed_unretired': len(new), 'legacy_closed': legacy, 'residue_files': len(residue),
+                         'current_checkout_closed': self_closed, 'message': message,
+                         'workspace_findings_schema': 1, 'workspace_findings': findings,
+                         'coverage': 'partial' if limits else 'complete',
+                         'git_coverage': 'complete' if git_complete else 'unknown', 'limits': limits}))
+    else:
+        emit(message)
+    return code
 
 
 if __name__ == '__main__':

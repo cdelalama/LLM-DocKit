@@ -120,24 +120,65 @@ def central_version() -> str:
 def dockit_project(cwd: str) -> Path | None:
     root: Path | None = None
     try:
-        out = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"],
-                             capture_output=True, text=True, timeout=3, check=False)
-        if out.returncode == 0 and out.stdout.strip():
-            root = Path(out.stdout.strip())
+        out = git_output(Path(cwd), "rev-parse", "--show-toplevel")
+        root = Path(os.fsdecode(out.rstrip(b"\n")))
     except (OSError, subprocess.SubprocessError):
         pass
     root = root or (Path(cwd) if cwd else None)
     return root if root is not None and (root / "LLM_START_HERE.md").is_file() else None
 
 
+def git_output(root: Path, *args: str) -> bytes:
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
+    return subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, timeout=3, check=True,
+        env={**env, "GIT_OPTIONAL_LOCKS": "0", "GIT_NO_REPLACE_OBJECTS": "1"},
+    ).stdout
+
+
 def template_version(root: Path) -> str:
     try:
-        for line in (root / ".git" / ".dockit" / "state.yml").read_text(encoding="utf-8").splitlines():
+        git_dir = root / ".git"
+        if git_dir.is_file():
+            git_dir = Path(os.fsdecode(git_output(root, "rev-parse", "--absolute-git-dir").rstrip(b"\n")))
+        for line in (git_dir / ".dockit" / "state.yml").read_text(encoding="utf-8").splitlines():
             if line.startswith("template_version:"):
-                return line.split(":", 1)[1].strip().strip("\"'")
-    except (OSError, ValueError):  # unreadable or non-UTF-8 optional metadata
+                version = line.split(":", 1)[1].strip().strip("\"'")
+                return version if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+|pre-registration", version) else ""
+    except (OSError, ValueError, subprocess.SubprocessError):
         pass
     return ""
+
+
+def adoption_status(root: Path, revision: str, paths: list[str]) -> int:
+    """Compare only copy-strategy helpers required by this operation."""
+    try:
+        if not re.fullmatch(r"[a-f0-9]{40}", revision):
+            raise ValueError("use the full approved DocKit commit")
+        git_output(DOCKIT_ROOT, "merge-base", "--is-ancestor", revision, "refs/remotes/origin/main")
+        manifest = git_output(DOCKIT_ROOT, "show", f"{revision}:dockit-sync-manifest.yml").decode()
+        copied = set(re.findall(r"^\s*- path: ([\w./-]+) strategy: copy\s*$", manifest, re.MULTILINE))
+        root = root.resolve(strict=True)
+        if Path(os.fsdecode(git_output(root, "rev-parse", "--show-toplevel").rstrip(b"\n"))) != root:
+            raise ValueError("use the actual checkout root")
+        if not (root / ".dockit-enabled").is_file():
+            raise ValueError("checkout has no DocKit adoption marker")
+
+        stale = []
+        for path in sorted(set(paths)):
+            if not path.startswith("scripts/") or path not in copied or ".." in Path(path).parts:
+                raise ValueError(f"{path}: expected a copy-strategy helper in the pinned manifest")
+            expected = git_output(DOCKIT_ROOT, "show", f"{revision}:{path}")
+            target = root / path
+            if target.resolve() != target or not target.is_file() or target.read_bytes() != expected:
+                stale.append(path)
+        print(json.dumps({"checkout": str(root), "required_revision": revision,
+                          "paths": sorted(set(paths)), "status": "stale" if stale else "current", "stale": stale}))
+        return 3 if stale else 0
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        print(json.dumps({"checkout": str(root), "required_revision": revision,
+                          "status": "unverified", "reason": str(error)}))
+        return 1
 
 
 def notice(root: Path, old: str | None, new: str) -> str:
@@ -162,6 +203,19 @@ def notice(root: Path, old: str | None, new: str) -> str:
     return "\n".join(lines)
 
 
+def startup_adoption_notice(cwd: str) -> None:
+    root = dockit_project(cwd)
+    if not root or root == DOCKIT_ROOT or not (root / ".dockit-enabled").is_file():
+        return
+    version = central_version()
+    adopted = template_version(root)
+    if version and adopted != version:
+        sync = shlex.quote(str(DOCKIT_ROOT / "scripts" / "dockit-sync.sh"))
+        print(f"LLM-DocKit checkout at {adopted or 'unrecorded'}; local central copy at {version}. "
+              "Resolve the owner-approved revision before an operation that needs updated managed files. "
+              f"Inspect the affected checkout with {sync} --dry-run --project {shlex.quote(str(root))}.")
+
+
 def run_hook(event: str) -> int:
     try:
         payload = json.load(sys.stdin)
@@ -174,6 +228,8 @@ def run_hook(event: str) -> int:
     # SessionStart source: startup/clear begin with current instructions;
     # resume/compact continue an older session. Missing means startup.
     fresh_start = str(payload.get("source") or "startup") in ("startup", "clear")
+    if event == "start" and fresh_start:
+        startup_adoption_notice(cwd)
     now = int(time.time())
 
     # Phase 1 (locked, cheap): is anything due?
@@ -498,6 +554,10 @@ def main(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     hook = sub.add_parser("hook")
     hook.add_argument("--event", choices=[e for e, _ in EVENTS], required=True)
+    adoption = sub.add_parser("adoption-status", help="read back scoped managed helpers against an approved commit")
+    adoption.add_argument("--project", required=True, type=Path)
+    adoption.add_argument("--revision", required=True)
+    adoption.add_argument("paths", nargs="+")
     for name in ("install", "uninstall"):
         p = sub.add_parser(name)
         p.add_argument("--claude-settings", action="append", default=[], type=Path)
@@ -508,6 +568,8 @@ def main(argv: list[str]) -> int:
             return run_hook(args.event)
         except Exception:  # a notice must never break the user's prompt
             return 0
+    if args.cmd == "adoption-status":
+        return adoption_status(args.project, args.revision, args.paths)
     install = args.cmd == "install"
     if not args.claude_settings and not args.codex_config:
         parser.error("give at least one --claude-settings or --codex-config")

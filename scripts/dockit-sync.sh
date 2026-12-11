@@ -14,6 +14,8 @@
 #   --all              Sync all .dockit-enabled projects
 #   --src-root PATH    Root directory for projects (default: ~/src)
 #   --only SELECTOR    Sync only a manifest path or path:section (repeatable)
+#   --pinned-copy FROM TO
+#                      Sync selected copy-strategy helpers between approved Git commits
 #   --force            Overwrite even with conflicts
 #   --git-branch       Create git branch before applying
 #   --json             Report in JSON format
@@ -54,6 +56,8 @@ GIT_BRANCH=false
 JSON_OUTPUT=false
 RESTORE_TS=""
 ONLY_SELECTORS=""
+PIN_FROM=""
+PIN_TO=""
 UNTRACKED_EXISTING_ADOPTION=false
 
 # Runtime
@@ -813,6 +817,12 @@ sync_copy() {
         return
     fi
 
+    if [ -n "$PIN_TO" ] && ! verify_pinned_copy "$_project_root" "$_relpath"; then
+        HAS_CONFLICTS=true
+        report_entry "$_relpath" "CONFLICT" "local bytes differ from the approved managed baseline"
+        return
+    fi
+
     if [ ! -f "$_downstream_file" ]; then
         # New file
         if [ "$MODE" = "apply" ]; then
@@ -841,6 +851,27 @@ sync_copy() {
         normalize_project_doc_version "$_project_root" "$_relpath"
     fi
     report_entry "$_relpath" "UPDATED" "template changed"
+}
+
+verify_pinned_copy() {
+    # Preserve edits even if committed, ignored, or skipped by Git's stat cache.
+    _pin_path="$1/$2"
+    [ ! -L "$1/scripts" ] && [ ! -L "$_pin_path" ] &&
+        [ ! -L "$DOCKIT_ROOT/scripts" ] && [ ! -L "$DOCKIT_ROOT/$2" ] || return 1
+    _pin_status=$(git -C "$1" status --porcelain --untracked-files=all -- "$2") || return 1
+    [ -z "$_pin_status" ] || return 1
+    git --no-replace-objects -C "$DOCKIT_ROOT" show "$PIN_TO:$2" > "$TMPDIR/pin-target" || return 1
+    cmp -s "$DOCKIT_ROOT/$2" "$TMPDIR/pin-target" || return 1
+    if [ ! -e "$_pin_path" ]; then
+        ! git -C "$1" ls-files --error-unmatch -- "$2" >/dev/null 2>&1
+        return
+    fi
+    [ -f "$_pin_path" ] || return 1
+    if cmp -s "$_pin_path" "$TMPDIR/pin-target"; then
+        return 0
+    fi
+    git --no-replace-objects -C "$DOCKIT_ROOT" show "$PIN_FROM:$2" > "$TMPDIR/pin-base" 2>/dev/null &&
+        cmp -s "$_pin_path" "$TMPDIR/pin-base"
 }
 
 # Write DST as the copy of SRC that section-merge reads, and set SM_EOL to the
@@ -1843,6 +1874,13 @@ parse_args() {
                 fi
                 append_only_selector "$1"
                 ;;
+            --pinned-copy)
+                [ "$#" -ge 3 ] && [ -n "$2" ] && [ -n "$3" ] ||
+                    die "--pinned-copy requires FROM and TO commits"
+                PIN_FROM=$2
+                PIN_TO=$3
+                shift 2
+                ;;
             --force)
                 FORCE=true
                 ;;
@@ -1876,6 +1914,33 @@ parse_args() {
             die "--untracked-existing-adoption requires one --project, not --all"
         fi
     fi
+
+    if [ -n "$PIN_FROM$PIN_TO" ]; then
+        [ -n "$PROJECT_PATH" ] && ! $SYNC_ALL && ! $FORCE && ! $GIT_BRANCH && [ -n "$ONLY_SELECTORS" ] ||
+            die "--pinned-copy requires one project and explicit --only paths without --force or --git-branch"
+        for _pin in "$PIN_FROM" "$PIN_TO"; do
+            printf '%s\n' "$_pin" | grep -Exq '[0-9a-f]{40}' ||
+                die "--pinned-copy needs two full Git commits"
+        done
+    fi
+}
+
+verify_pinned_source() {
+    [ -n "$PIN_TO" ] || return 0
+    _pin_head=$(git -C "$DOCKIT_ROOT" rev-parse --verify HEAD) || die "Cannot read DocKit HEAD"
+    [ "$_pin_head" = "$PIN_TO" ] &&
+        git --no-replace-objects -C "$DOCKIT_ROOT" merge-base --is-ancestor "$PIN_TO" refs/remotes/origin/main &&
+        git --no-replace-objects -C "$DOCKIT_ROOT" merge-base --is-ancestor "$PIN_FROM" "$PIN_TO" ||
+        die "--pinned-copy needs the approved published DocKit checkout and its recorded baseline"
+    _pin_status=$(git -C "$DOCKIT_ROOT" status --porcelain --untracked-files=no) || die "Cannot inspect DocKit checkout"
+    [ -z "$_pin_status" ] || die "--pinned-copy requires clean DocKit source"
+    while IFS= read -r _pin_path; do
+        printf '%s\n' "$_pin_path" | grep -Exq 'scripts/[a-zA-Z0-9_-]+\.(py|sh)' &&
+            grep -Fxq "$_pin_path copy" "$TMPDIR/selector_entries.txt" ||
+            die "--pinned-copy needs whole copy-strategy helpers"
+    done <<EOF
+$ONLY_SELECTORS
+EOF
 }
 
 # ============================================================================
@@ -1913,6 +1978,7 @@ main() {
     # Parse arguments
     parse_args "$@"
     validate_only_selectors
+    verify_pinned_source
 
     info "LLM-DocKit Sync v$SYNC_TOOL_VERSION"
     info "Template: v$TEMPLATE_VERSION ($TEMPLATE_REF)"

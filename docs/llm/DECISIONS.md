@@ -1445,6 +1445,19 @@ template files remain synchronized only by an operator-gated dockit-sync, so
 hook trust stays a human /hooks review. Coverage is this DEV host's installed
 hooks; other hosts need their own installation.
 
+### Operation-specific adoption
+
+On 2026-12-11 Carlos requested that adopters resolve the approved protocol
+before the action that needs it. A fresh startup also reports the current
+checkout's recorded template lag, including linked worktrees. Before a
+dependent action, resolve the owner-approved pin and read back its required
+copy-strategy helper bytes with `dockit-update-notice.py adoption-status`.
+`dockit-sync.sh --pinned-copy FROM TO` supports explicit, separately authorized
+scoped adoption with a known published baseline, preserving local modifications.
+The startup hook remains advisory and a selective run does not update the
+adoption version of the entire template. Home Infra D-052 owns which changes
+are required for each operation and the coordinated activation.
+
 ## D-039 - Operator corrections enter a checked learning register
 
 Date: 2026-11-27. Authority: Carlos asked Home Infra and DocKit to learn from

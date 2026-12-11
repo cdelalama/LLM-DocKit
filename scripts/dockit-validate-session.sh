@@ -143,7 +143,7 @@ add_result() {
     fi
     # Escape for valid JSON: backslashes, double quotes, newlines, tabs
     _escaped_msg=$(printf '%s' "$_message" | sed 's/\\/\\\\/g; s/"/\\"/g' | tr '\n' ' ' | sed 's/\t/ /g')
-    RESULTS="$RESULTS{\"name\":\"$_name\",\"status\":\"$_status\",\"message\":\"$_escaped_msg\",\"skipped\":$_skipped}"
+    RESULTS="$RESULTS{\"name\":\"$_name\",\"status\":\"$_status\",\"message\":\"$_escaped_msg\",\"skipped\":$_skipped${5:+,\"evidence\":$5}}"
 }
 
 skip_result() { add_result "$1" "PASS" "$2" true; }
@@ -1147,11 +1147,21 @@ check_workspace_leftovers() {
         return
     fi
     _wl_rc=0
-    _wl_result=$("$DOCKIT_PYTHON" "$PROJECT_ROOT/scripts/dockit-leftovers.py" --project "$PROJECT_ROOT" 2>&1) || _wl_rc=$?
+    _wl_evidence=
+    if [ "$OUTPUT_MODE" = json ]; then
+        _wl_json=$("$DOCKIT_PYTHON" "$PROJECT_ROOT/scripts/dockit-leftovers.py" --project "$PROJECT_ROOT" --json 2>&1) || _wl_rc=$?
+        if _wl_result=$(printf '%s' "$_wl_json" | "$DOCKIT_PYTHON" -c 'import json, sys; print(json.load(sys.stdin)["message"])' 2>/dev/null); then
+            _wl_evidence="$_wl_json"
+        fi
+    fi
+    if [ -z "$_wl_evidence" ]; then
+        _wl_rc=0
+        _wl_result=$("$DOCKIT_PYTHON" "$PROJECT_ROOT/scripts/dockit-leftovers.py" --project "$PROJECT_ROOT" 2>&1) || _wl_rc=$?
+    fi
     case "$_wl_rc" in
-        0) add_result "workspace-leftovers" "PASS" "$_wl_result";;
-        3) add_result "workspace-leftovers" "WARN" "$_wl_result";;
-        *) add_result "workspace-leftovers" "FAIL" "$_wl_result";;
+        0) add_result "workspace-leftovers" "PASS" "$_wl_result" false "$_wl_evidence";;
+        3) add_result "workspace-leftovers" "WARN" "$_wl_result" false "$_wl_evidence";;
+        *) add_result "workspace-leftovers" "FAIL" "$_wl_result" false "$_wl_evidence";;
     esac
 }
 

@@ -2219,10 +2219,22 @@ wl_expect "workspace-leftovers warns on a merged branch" WARN
 git -C "$WL_REPO" branch -D -q merged-leftover
 "$WL_GIT" -C "$WL_REPO" worktree add -q "$TMP_ROOT/leftovers-task" -b work/task main
 wl_expect "workspace-leftovers only warns on a fresh Git-only worktree" WARN
-WL_LEDGER_JSON="{\"items\":{\"task\":{\"path\":\"$TMP_ROOT/leftovers-task\",\"phase\":\"registered\",\"created\":\"2026-11-23T00:00:00Z\",\"record\":{\"state\":\"active\"}}}}"
+WL_LEDGER_JSON="{\"project\":\"fixture\",\"items\":{\"task\":{\"path\":\"$TMP_ROOT/leftovers-task\",\"phase\":\"registered\",\"created\":\"2026-11-23T00:00:00Z\",\"record\":{\"state\":\"active\"}}}}"
 wl_expect "workspace-leftovers keeps an active ledger workspace at warning" WARN
 WL_LEDGER_JSON=$(printf '%s' "$WL_LEDGER_JSON" | sed 's/"active"/"closed"/')
 wl_expect "workspace-leftovers fails on a closed unretired workspace" FAIL
+if python3 -c 'import json, sys
+report = json.load(open(sys.argv[1]))
+check, = report["checks"]
+evidence = check["evidence"]
+item, = evidence["workspace_findings"]
+assert check["status"] == "FAIL" and evidence["workspace_findings_schema"] == 1
+assert item["code"] == "closed_workspace_unretired" and item["task"] == "task" and item["project"] == "fixture"
+' "$OUT"; then
+    note_pass "validator JSON ties the cleanup failure to typed workspace evidence"
+else
+    note_fail "validator JSON ties the cleanup failure to typed workspace evidence"
+fi
 wl_expect "workspace-leftovers lets the closed checkout itself close" WARN "$TMP_ROOT/leftovers-task"
 WL_LEDGER_JSON='{"items":{}}'
 git -C "$TMP_ROOT/leftovers-task" commit -q --allow-empty -m unpublished
