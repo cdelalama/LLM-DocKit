@@ -1,3 +1,15 @@
+## 2026-12-11 - Session-entry toolkit check deployed on DEV
+
+Published 4.33.0 at `55bd55d`. The recorded two central origins matched their
+published main refs. Native Codex showed Rolodex's template notice on startup
+and resume. The timed service and unit files are absent on DEV. Home Infra
+recorded retirement at `9edfac6b` and the source at `6db2d62a`.
+
+Files: docs/llm/HANDOFF.md, docs/llm/HISTORY.md, docs/llm/REVIEWS.md, docs/llm/IDEA_INDEX.json,
+docs/llm/WORK_INDEX.md, docs/llm/work/toolkit-freshness-on-session-20261211.json.
+
+Trace: role=executor; state=dev-session-entry-hook-active; validation=published-origins-and-native-codex-start-resume; next=individual-adopter-verification. Dossier=no_change.
+
 - 2026-12-11 - Codex - Disable the DEV toolkit timer on Carlos's direction, and use bounded live reference checks at native session start and resume. Trace: role=executor; state=on-entry-check-candidate; validation=remote-lag-without-fetch-control; next=independent-source-review. Dossier=no_change.
 
 ## 2026-12-11 - DEV dual toolkit source refresh activated

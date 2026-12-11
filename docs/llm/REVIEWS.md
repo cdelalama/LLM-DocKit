@@ -1,3 +1,11 @@
+## 2026-12-11 - Session-entry source freshness review
+
+Exact Fable 5.2 gave SOURCE_GO on the version check, unchanged client commands,
+tested remote ref lookup and timer removal in native round 177. The documentation
+and release version record the operator's correction. The source review did not
+run tests. Existing profile round-trip failures are unchanged. Actual DEV
+startup and resume were verified separately through Codex.
+
 ## 2026-12-11 - Dual toolkit refresh source and DEV activation
 
 Claude Fable 5.2, exact native model `claude-fable-5-2`, returned SOURCE_GO on

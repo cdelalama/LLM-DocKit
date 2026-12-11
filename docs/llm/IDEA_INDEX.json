@@ -674,6 +674,11 @@
   ],
   "task_reconciliations": [
     {
+      "task": "docs/llm/work/toolkit-freshness-on-session-20261211.json",
+      "ideas": ["IDEA-FLEET-AUTO-SYNC-20261127"],
+      "no_ideas_reason": null
+    },
+    {
       "task": "docs/llm/work/dual-toolkit-refresh-20261211.json",
       "ideas": ["IDEA-FLEET-AUTO-SYNC-20261127"],
       "no_ideas_reason": null

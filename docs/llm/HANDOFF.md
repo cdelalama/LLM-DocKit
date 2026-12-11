@@ -4,6 +4,42 @@
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
+- Last Updated: 2026-12-11 - Codex: published session-entry freshness checks on DEV.
+- Current source version: 4.33.0
+- `55bd55d` is published and installed in the central DEV checkout. The timer
+  and service units were removed. Startup and resume emitted the native Codex notice.
+
+## Open work - next concrete step
+
+For an adopter's next operation, check `scripts/dockit-update-notice.py` output
+and use `scripts/dockit-sync.sh` only for the required approved paths. Preserve
+other active work below.
+
+## Do Not Touch
+
+Preserve project changes and separate activation of installed helper binaries.
+Project entry never fetches or updates either checkout.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-11
+- Subject: `55bd55d` feat: check toolkit freshness when entering a project
+- Commit time: 2026-12-11 21:03:07 UTC
+- Repo state: release source published and loaded on DEV.
+- Validation: Fable source review, real Git reference checks and native Codex startup and resume.
+- Next gate: individual adopter checks on entry.
+- Dossier: no change for the DEV maintenance workflow.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
+<!-- doc-version: 4.33.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
 - Last Updated: 2026-12-11 - Codex: replace the DEV timer with checks on project entry.
 - Current source version: 4.33.0
 - The operator withdrew the timer. The DEV user timer is disabled and inactive.
