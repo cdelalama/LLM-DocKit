@@ -4,6 +4,16 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.33.0] - 2026-12-11
+
+### Added
+
+- Compare published toolkit refs on native project start or resume and add an explicit check for already-open sessions. Retire the periodic DEV timer.
+
+### Changed
+
+### Fixed
+
 ## [4.32.0] - 2026-12-11
 
 ### Added

@@ -65,7 +65,10 @@ def main() -> int:
         # Change, then recurring SessionStart (resume/compact) must not consume it.
         version.write_text("1.1.0\n")
         resumed = json.dumps({"session_id": "s1", "cwd": str(proj), "source": "resume"})
-        check("resume start silent", hook("start", "s1", proj, raw=resumed) == "")
+        resumed_notice = hook("start", "s1", proj, raw=resumed)
+        check("resume checks template and published-source freshness",
+              "checkout at 0.9.0" in resumed_notice and "could not be verified" in resumed_notice,
+              resumed_notice)
         out = hook("prompt", "s1", proj)
         check("notice survives recurring SessionStart", "from 1.0.0 to 1.1.0" in out, out)
         check("reload command quoted", "'" in out and "dockit-bootstrap-context.sh' --human --project" in out, out)
@@ -217,7 +220,10 @@ def main() -> int:
         run("install", "--claude-settings", str(claude))
         check("reinstall keeps install time", json.loads(state.read_text())["__meta__"] == meta_before)
         data = json.dumps({"session_id": "pre-resume", "cwd": str(proj), "source": "resume"})
-        check("pre-install resume silent", hook("start", "pre-resume", proj, raw=data) == "")
+        resumed_notice = hook("start", "pre-resume", proj, raw=data)
+        check("pre-install resume checks freshness without moving its baseline",
+              "could not be verified" in resumed_notice and "may be older" not in resumed_notice,
+              resumed_notice)
         check("pre-install outside DocKit silent", hook("prompt", "pre-resume", plain) == "")
         out = hook("prompt", "pre-resume", proj)
         check("pre-install resume still notified later", "may be older" in out, out)
@@ -343,6 +349,9 @@ def main() -> int:
             mock_helper.write_text("old helper\n")
             mod.FORGEOS_HELPER = mock_helper
             mod.toolkits = lambda: (("ForgeOS", central, str(upstream)),)
+            check("activation check finds remote drift before fetching",
+                  mod.check_published_toolkits() == 3 and git(central, "rev-parse", "HEAD") == old
+                  and git(central, "rev-parse", "origin/main") == old)
             check("fetch-only updates the observed ref but preserves the checkout",
                   mod.refresh_sources(False) == 0 and git(central, "rev-parse", "HEAD") == old
                   and git(central, "rev-parse", "origin/main") == latest)
@@ -357,11 +366,14 @@ def main() -> int:
             check("refresh fast-forwards a clean central checkout",
                   mod.refresh_sources(True) == 0 and git(central, "rev-parse", "HEAD") == latest
                   and mock_helper.read_text() == "old helper\n")
+            check("activation check recognizes a current source", mod.check_published_toolkits() == 0)
             _, messages = mod.toolkit_status()
             check("updated source does not imply installed helper activation",
                   len(messages) == 1 and "installed task-workspace" in messages[0])
             git(central, "remote", "set-url", "origin", str(fixture / "unapproved"))
             check("refresh refuses a changed toolkit origin", mod.refresh_sources(True) == 1)
+            check("activation check reports unverified for a changed origin",
+                  mod.check_published_toolkits() == 1)
 
         # Partial multi-target failure keeps the grace record.
         st_home = tmp / "state2"

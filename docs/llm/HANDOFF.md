@@ -1,3 +1,38 @@
+<!-- doc-version: 4.33.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-11 - Codex: replace the DEV timer with checks on project entry.
+- Current source version: 4.33.0
+- The operator withdrew the timer. The DEV user timer is disabled and inactive.
+
+## Open work - next concrete step
+
+Review and publish `scripts/dockit-update-notice.py`, then verify a real
+Codex startup and resume with the existing trusted commands. Check adopter
+files only as required by the active operation.
+
+## Do Not Touch
+
+Preserve checkout edits and activation custody. Project entry checks remote refs
+without fetching or updating the central sources.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-11
+- Subject: `3630938` docs: close the DEV toolkit refresh validation workspace
+- Commit time: 2026-12-11 20:21:08 UTC
+- Repo state: candidate over the last published 4.32.0 closeout.
+- Validation: timer disabled, isolated Git ref fixtures and native hooks unchanged.
+- Next gate: independent review and normal source publication.
+- Dossier: no change for the DEV workflow correction.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.32.0 -->
 # LLM-DocKit handoff
 

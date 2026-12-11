@@ -1,3 +1,5 @@
+- 2026-12-11 - Codex - Disable the DEV toolkit timer on Carlos's direction, and use bounded live reference checks at native session start and resume. Trace: role=executor; state=on-entry-check-candidate; validation=remote-lag-without-fetch-control; next=independent-source-review. Dossier=no_change.
+
 ## 2026-12-11 - DEV dual toolkit source refresh activated
 
 Published DocKit 4.32.0 at `df91ae1`, fast-forwarded the DEV central checkout,

@@ -21,11 +21,12 @@ first INSTALL_GRACE_DAYS after `install`, their first prompt gets one notice
 worded as "may be newer" (the session's loaded version is unknown); afterwards
 a missing baseline is recorded silently.
 
-Hooks inspect the local published refs for both toolkits and never contact
-the network or edit a project. The explicit refresh-sources command contacts
-the two approved origins and fast-forwards their clean central checkouts
-with --apply. Project templates and installed ForgeOS helpers retain their
-separate adoption and activation checks.
+At project session start or resume, the hook compares local commits with the
+published main refs of the two approved toolkit repositories. It does not
+fetch or install anything. Prompt hooks use cached local state. The explicit
+refresh-sources command fetches updates and can fast-forward clean central
+checkouts with --apply. Project templates and installed ForgeOS helpers retain
+their separate adoption and activation checks.
 
 State: one bounded JSON file plus one persistent lock under
 $XDG_STATE_HOME/LLM-DocKit/ (absolute XDG value only; default ~/.local/state).
@@ -53,6 +54,7 @@ import subprocess
 import sys
 import time
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve()
@@ -133,7 +135,7 @@ def dockit_project(cwd: str) -> Path | None:
     return root if root is not None and (root / "LLM_START_HERE.md").is_file() else None
 
 
-def git_output(root: Path, *args: str, timeout: int = 3) -> bytes:
+def git_output(root: Path, *args: str, timeout: float = 3) -> bytes:
     env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
     return subprocess.run(
         ["git", "-C", str(root), *args], capture_output=True, timeout=timeout, check=True,
@@ -228,17 +230,53 @@ def toolkits() -> tuple[tuple[str, Path, str], ...]:
     )
 
 
+def require_approved_origin(root: Path, origin: str, timeout: float = 3) -> None:
+    if not (root / ".git").is_dir() or root.resolve() != root:
+        raise ValueError("the primary checkout is unavailable")
+    configured = git_output(root, "config", "--local", "--get-all", "remote.origin.url",
+                            timeout=timeout).decode().splitlines()
+    effective = git_output(root, "remote", "get-url", "--all", "origin",
+                           timeout=timeout).decode().splitlines()
+    if configured != [origin] or effective != [origin]:
+        raise ValueError("origin differs from the approved toolkit repository")
+
+
+def compare_published_toolkit(spec: tuple[str, Path, str]) -> tuple[str, int]:
+    label, root, origin = spec
+    try:
+        require_approved_origin(root, origin, timeout=0.25)
+        head = git_output(root, "rev-parse", "HEAD", timeout=0.25).decode().strip()
+        response = git_output(root, "ls-remote", "--exit-code", "origin", "refs/heads/main",
+                              timeout=2).decode().strip()
+        published, ref = response.split("\t")
+        if ref != "refs/heads/main" or not all(re.fullmatch(r"[a-f0-9]{40}", oid)
+                                              for oid in (head, published)):
+            raise ValueError("invalid publication response")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return f"{label}: current GitHub revision could not be verified.", 1
+    if head == published:
+        return f"{label}: central source is current at {head[:12]}.", 0
+    return (f"{label}: central checkout {head[:12]} differs from GitHub main "
+            f"{published[:12]}. Check and refresh the approved central source before dependent work.", 3)
+
+
+def check_published_toolkits(quiet: bool = False) -> int:
+    # The independent network requests share the hook's five-second budget.
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(compare_published_toolkit, toolkits()))
+    for message, code in results:
+        if code or not quiet:
+            print(message, flush=True)
+    codes = [code for _, code in results]
+    return 1 if 1 in codes else max(codes, default=0)
+
+
 def refresh_sources(apply: bool) -> int:
     """Keep central source current without modifying adopter checkouts or installed tools."""
     status = 0
     for label, root, origin in toolkits():
         try:
-            if not (root / ".git").is_dir() or root.resolve() != root:
-                raise ValueError("the primary checkout is unavailable")
-            configured = git_output(root, "config", "--local", "--get-all", "remote.origin.url").decode().splitlines()
-            effective = git_output(root, "remote", "get-url", "--all", "origin").decode().splitlines()
-            if configured != [origin] or effective != [origin]:
-                raise ValueError("origin differs from the approved toolkit repository")
+            require_approved_origin(root, origin)
             git_output(root, "fetch", "--no-tags", "--no-recurse-submodules", "--no-write-fetch-head", "origin",
                        f"+refs/heads/main:{PUBLISHED}", timeout=35)
             published = git_output(root, "rev-parse", PUBLISHED).decode().strip()
@@ -318,10 +356,13 @@ def run_hook(event: str) -> int:
     cwd = str(payload.get("cwd") or os.getcwd())
     # SessionStart source: startup/clear begin with current instructions;
     # resume/compact continue an older session. Missing means startup.
-    fresh_start = str(payload.get("source") or "startup") in ("startup", "clear")
-    if event == "start" and fresh_start:
+    source = str(payload.get("source") or "startup")
+    fresh_start = source in ("startup", "clear")
+    if event == "start" and (fresh_start or source == "resume"):
         startup_adoption_notice(cwd)
-    if event == "prompt" or fresh_start:
+        if dockit_project(cwd) is not None:
+            check_published_toolkits(quiet=True)
+    if event == "prompt" or fresh_start or source == "resume":
         emit_toolkit_notice(session, cwd)
     now = int(time.time())
 
@@ -651,6 +692,7 @@ def main(argv: list[str]) -> int:
     adoption.add_argument("--project", required=True, type=Path)
     adoption.add_argument("--revision", required=True)
     adoption.add_argument("paths", nargs="+")
+    sub.add_parser("check-sources", help="compare central checkouts with GitHub main without fetching")
     refresh = sub.add_parser("refresh-sources", help="fetch the two approved central toolkit sources")
     refresh.add_argument("--apply", action="store_true", help="fast-forward clean primary toolkit checkouts")
     for name in ("install", "uninstall"):
@@ -665,6 +707,8 @@ def main(argv: list[str]) -> int:
             return 0
     if args.cmd == "adoption-status":
         return adoption_status(args.project, args.revision, args.paths)
+    if args.cmd == "check-sources":
+        return check_published_toolkits()
     if args.cmd == "refresh-sources":
         return refresh_sources(args.apply)
     install = args.cmd == "install"
