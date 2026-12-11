@@ -1,5 +1,6 @@
 # Parent-owned task workspaces
 
+- [scoped-protocol-20261211](work/scoped-protocol-20261211.json): closed; Review and publish operation-specific protocol adoption
 - [checkout-warning-gate-20261209](work/checkout-warning-gate-20261209.json): closed; source-gate
 
 Host locations: run `task-workspace status --project .`.

@@ -4,6 +4,42 @@
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
+- Last Updated: 2026-12-11 - Codex: published the reviewed scoped adoption and workspace evidence release at `35780b7`.
+- Current source version: 4.31.0
+- DEV's central copy matches the published source. A real Claude session observed the notice. The two Rolodex workspace-evidence helpers were applied, read back and published. ForgeOS 1.8.0 is active on DEV.
+
+## Open work - next concrete step
+
+Verify live Codex notice delivery after the two notice hooks in
+`docs/integrations/CODEX.md` are trusted. Use `scripts/dockit-sync.sh`
+and `scripts/dockit-update-notice.py` for the relevant approved scope of future
+adopters. Preserve the existing Windows and Travel Ledger work below.
+
+## Do Not Touch
+
+Preserve local edits, operator credentials, published policy, prior work
+records and rollback evidence. The fleet inventory is diagnostic.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-11
+- Subject: `35780b7` feat: qualify scoped managed helper adoption
+- Commit time: 2026-12-11 18:43:53 UTC
+- Repo state: published source observed in Home Infra and this detached managed closeout.
+- Validation: published exact bytes, 161 validator smoke checks, live Claude notice, and selective Rolodex readback.
+- Next gate: publish this exact administrative closeout and retire its task checkout.
+- Dossier: no change for a task custody receipt
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
+<!-- doc-version: 4.31.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
 - Last Updated: 2026-12-11 - Codex: prepared scoped workspace evidence and managed-file adoption for the Home Infra operation-specific protocol.
 - Current source version: 4.31.0
 - The startup notice is advisory. The scoped check reads actual helper bytes against the exact approved revision.

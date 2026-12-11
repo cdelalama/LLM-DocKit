@@ -674,6 +674,11 @@
   ],
   "task_reconciliations": [
     {
+      "task": "docs/llm/work/scoped-protocol-20261211.json",
+      "ideas": ["IDEA-FLEET-AUTO-SYNC-20261127"],
+      "no_ideas_reason": null
+    },
+    {
       "task": "docs/llm/work/checkout-warning-gate-20261209.json",
       "ideas": [],
       "no_ideas_reason": "This record closes the validation workspace for the published 4.30.1 checkout-custody warning. Its operator request, design, review, and remaining adoption work are already recorded in the release documentation; closing this workspace introduces no additional idea."

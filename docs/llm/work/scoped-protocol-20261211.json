@@ -1,0 +1,10 @@
+{
+  "artifacts": [],
+  "branch": "",
+  "id": "scoped-protocol-20261211",
+  "next_step": "Published 4.31.0 at 35780b7, verified real Claude notice and selective Rolodex adoption. Remaining work belongs to the owner rollout and Codex hook trust. Publish this closeout record and retire this task checkout.",
+  "project": "LLM-DocKit",
+  "purpose": "Review and publish operation-specific protocol adoption",
+  "schema": 1,
+  "state": "closed"
+}
