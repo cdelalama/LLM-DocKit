@@ -1478,6 +1478,13 @@ templates still use their operation-specific approved pin and installed
 ForgeOS tools still require their existing activation evidence. The two
 Codex notice commands retain their per-profile hook trust review.
 
+The later operator direction on 2026-12-11 supersedes the timed rollout.
+Discover published source at session start/resume with a bounded read-only
+reference check, and refresh explicitly when the operation needs it. Never
+start a periodic checker for this purpose. An already-open session can call
+`check-sources` before a new operation. Reporting a remote failure leaves
+freshness unknown and does not replace the per-project adoption check.
+
 ## D-039 - Operator corrections enter a checked learning register
 
 Date: 2026-11-27. Authority: Carlos asked Home Infra and DocKit to learn from

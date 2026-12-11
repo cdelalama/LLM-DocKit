@@ -1,4 +1,4 @@
-<!-- doc-version: 4.32.0 -->
+<!-- doc-version: 4.33.0 -->
 # Codex CLI Integration
 
 LLM-DocKit's session-start onboarding uses `scripts/dockit-bootstrap-context.sh`.
@@ -86,23 +86,19 @@ worded "may be older" on their next prompt during the first 7 days after
 install; later, a missing baseline is recorded silently. The notice never syncs
 project files; it names the operator-gated dry run when a project lags.
 
-### DEV central source refresh
+### Toolkit freshness when entering a project
 
-The reviewed user service and timer live in `scripts/systemd/`. Their
-scheduled command is `dockit-update-notice.py refresh-sources --apply`.
-The command checks the exact two configured and effective Git origins,
-refreshes only their cached default-branch references, and fast-forwards
-only a clean central main checkout whose history is an ancestor. The
-15-minute timer runs outside Codex and Claude. Check the latest result
-with `systemctl --user status dockit-toolkit-refresh.timer` and
-`journalctl --user -u dockit-toolkit-refresh.service -n 15`.
+On startup and native session resume, the hook compares the two approved
+central checkouts against GitHub main in parallel. It reports drift or an
+unavailable remote. The comparison does not fetch or update Git objects, and
+there is no background timer. Other prompts can still report changes already
+visible in local references. Run `dockit-update-notice.py check-sources` when
+continuing a task inside an already-open session without a native resume event.
 
-Adopted project hooks report their own template state. They also report
-source lag or installed ForgeOS helper drift against the fetched reference.
-An installed helper is activated through its reviewed owner workflow and
-templates are applied using the relevant approved pinned scope. Approve
-only the exact intended SessionStart and UserPromptSubmit entries for
-each profile before relying on Codex notices.
+Use `dockit-update-notice.py refresh-sources --apply` for the explicit update
+of clean central main checkouts. Diverged or locally edited checkouts keep
+their content. Installed ForgeOS helper activation and project template
+adoption remain separate. The two already trusted hook commands are unchanged.
 
 ## Ownership
 
