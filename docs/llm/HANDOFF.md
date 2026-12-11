@@ -4,6 +4,44 @@
 <!-- DOCKIT-STATE:START -->
 ## Current Status
 
+- Last Updated: 2026-12-11 - Codex: published the dual toolkit refresh and activated its timer on DEV.
+- Current source version: 4.32.0
+- `df91ae1` is published. Both DEV Codex profiles trust the scoped handlers.
+  The native Codex startup emitted the checkout version notice in Rolodex.
+- The installed timer matches the published units, is enabled and active, and
+  the 20:18 UTC cycle verified both source checkouts with service exit 0.
+
+## Open work - next concrete step
+
+For the next adopter, inspect `scripts/dockit-update-notice.py` and use the
+approved scope with `scripts/dockit-sync.sh` when project-owned files lag.
+Verify that adopter's real client notice and preserve the already open work below.
+
+## Do Not Touch
+
+Preserve adopter changes and separate activation of installed ForgeOS helpers.
+The DEV timer advances only the two approved central checkout sources.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-11
+- Subject: `df91ae1` docs: bound automatic toolkit source activation to DEV
+- Commit time: 2026-12-11 20:13:14 UTC
+- Repo state: release source published and installed on DEV.
+- Validation: Fable source review, Hydrogen diff review, real Git fixtures, native Codex notice and active timer readback.
+- Next gate: individual adopter notice and scoped migration when needed.
+- Dossier: no change for the DEV maintenance activation.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
+<!-- doc-version: 4.32.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
 - Last Updated: 2026-12-11 - Codex: prepare central DocKit and ForgeOS source refresh and per-client freshness notices on DEV.
 - Current source version: 4.32.0
 - Both exact DocKit hooks were trusted through the two DEV Codex profiles' native review. A real Codex startup in Rolodex received the published notice.

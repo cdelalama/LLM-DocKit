@@ -1,3 +1,17 @@
+## 2026-12-11 - Dual toolkit refresh source and DEV activation
+
+Claude Fable 5.2, exact native model `claude-fable-5-2`, returned SOURCE_GO on
+release code `b340754` and DEV_TIMER_GO subject to documenting automatic central
+script activation, Home Infra service registration, linger, dirty-tree control,
+and rollback. Strict native capture R175 retains the source review. The scoped
+documentation amendment `df91ae1` records the activation boundary. Gemini CLI
+requested Hydrogen (`gemini-4-hydrogen-high`) and returned SOURCE_GO and
+DEV_TIMER_GO on the diff, without independent serving-model metadata or test
+execution. Neon timed out and supplied no verdict. Both source copies and
+published refs matched after the first real timer run. The early live Codex
+startup and a real isolated dirty Git control supplied independent checks of
+notice delivery and checkout preservation. No fleet-wide activation is inferred.
+
 ## 2026-12-09 - LLM-DocKit 4.30.1 publication record (Opus 5.5)
 
 Claude Opus 5.5 (`claude-opus-5-5`, high requested) reviewed the exact staged

@@ -1,5 +1,6 @@
 # Parent-owned task workspaces
 
+- [dual-toolkit-refresh-20261211](work/dual-toolkit-refresh-20261211.json): closed; Verify and report approved DocKit and ForgeOS updates from every adopted session
 - [scoped-protocol-20261211](work/scoped-protocol-20261211.json): closed; Review and publish operation-specific protocol adoption
 - [checkout-warning-gate-20261209](work/checkout-warning-gate-20261209.json): closed; source-gate
 

@@ -1,3 +1,20 @@
+## 2026-12-11 - DEV dual toolkit source refresh activated
+
+Published DocKit 4.32.0 at `df91ae1`, fast-forwarded the DEV central checkout,
+verified the byte-identical user units and observed an enabled active timer and
+successful 20:18 UTC run against both trusted origins. Home Infra registered the
+job at `aad2ad34`. The prior configuration baseline and the candidate have the
+same two round-trip failures with the live Codex profiles. Native Codex trust
+was set only for the two inspected managed hooks and startup delivered the
+checkout notice. This retires the validation workspace after publication of
+its closeout record. Individual adopter migration remains separate.
+
+Files: docs/llm/HANDOFF.md, docs/llm/HISTORY.md, docs/llm/REVIEWS.md,
+docs/llm/IDEA_INDEX.json, docs/llm/WORK_INDEX.md,
+docs/llm/work/dual-toolkit-refresh-20261211.json.
+
+Trace: role=executor; state=dev-refresh-active; validation=independent-source-review-and-native-readback; next=individual-adopter-verification. Dossier=no_change.
+
 - 2026-12-11 - Codex - Trust the two exact published DEV Codex notices in both profiles and prepare scheduled clean central DocKit and ForgeOS source refresh. Keep workload-specific adoption and installed helper activation independent. Trace: role=executor; state=dual-toolkit-refresh-candidate; validation=real-Codex-startup-and-focused-git-checks; next=source-review-and-dev-timer-proof. Dossier=no_change before activation.
 
 - 2026-12-11 - Codex - Verify the native Claude fresh-start notice separately from the resumed session update notice. Trace: role=executor; state=claude-startup-observed; validation=native-SessionStart-c2fb38973b70; next=separate-Codex-client-trust. Dossier=no_change.
