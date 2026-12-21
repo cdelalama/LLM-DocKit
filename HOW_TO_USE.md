@@ -361,13 +361,16 @@ scripts/dockit-sync.sh --apply --all
 
 ### Claude Model Default
 
-The shared Claude model preference lives in the managed
-`independent-review-policy` block of `LLM_START_HERE.md`. D-024 selects exact
-`claude-opus-5-5` at high effort; the operator's explicit task choice takes precedence.
+The managed `independent-review-policy` block of `LLM_START_HERE.md` implements
+D-042. For a Claude advisor or independent reviewer use
+`--model claude-opus-5-6 --effort high` and check returned metadata, including
+the actual model in assistant messages and usage. Reject a silent substitution.
+If the requested role is unavailable, record the gap and leave its required
+gate open. Respect explicit operator overrides and cross-family requirements.
 Distribute just this section using the selective commands below. Do not replace
 whole settings/hook files for a model-policy update or rewrite historical reviews.
 
-Claude Code also has a runtime default in user `settings.json`:
+D-024 still sets the general Claude Code runtime default for other work in user `settings.json`.
 
 ```json
 {"model": "claude-opus-5-5", "effortLevel": "high"}

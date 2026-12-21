@@ -1,3 +1,39 @@
+<!-- doc-version: 4.33.1 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-22. The operator selected Opus 5.6 for Claude
+  advice and independent review. Other Claude roles retain their defaults.
+- Current source version: 4.33.1
+- See D-042 in `docs/llm/DECISIONS.md`.
+
+## Open work - next concrete step
+
+Use `HOW_TO_USE.md` and `scripts/dockit-sync.sh` to preview the
+`LLM_START_HERE.md:independent-review-policy` selector before updating a
+specific adopter. Check its exclusions and the actual invocation metadata.
+
+## Do Not Touch
+
+Keep historical evidence, other role defaults and unrelated adopter work.
+The session-entry check and approval rules remain as in 4.33.0.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-22
+- Subject: `7b333fa` docs: close the toolkit session-check workspace
+- Commit time: 2026-12-11 21:28:55 UTC
+- Repo state: starting anchor for the D-042 role policy.
+- Validation: check the selector, version markers and effective reviewer metadata.
+- Next gate: check each approved consumer before applying the selected block.
+- Dossier: no change to publication, routing or runtime contracts.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.33.0 -->
 # LLM-DocKit handoff
 

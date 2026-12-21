@@ -23,7 +23,7 @@ Previous source observations are preserved in
 not today's next actions. Existing fleet, DF-058 and recovery obligations remain
 in the current handoff with their owners.
 
-<!-- doc-version: 4.33.0 -->
+<!-- doc-version: 4.33.1 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 
@@ -228,11 +228,14 @@ checks and retained exceptions rather than only suggesting what to commit.
 <!-- DOCKIT-TEMPLATE:START independent-review-policy -->
 ### Independent Review Policy
 
-The operator-wide Claude default is Opus 5.5, exact model
-`claude-opus-5-5`, with high effort. This applies to Claude advisory/coauthor
-work and independent source review unless the operator explicitly selects a
-different model for the task. The operator's 2026-09-23 decision supersedes the
-previous inherited Fable-first / quota-only Opus fallback preference.
+For Claude advisory work and independent review, explicitly request Opus 5.6
+(`claude-opus-5-6`) with high effort. This operator choice of 2026-12-21
+amends D-024 for those two roles. Other Claude work, including coauthoring,
+keeps the Opus 5.5 default (`claude-opus-5-5`, high effort). An explicit
+operator choice for a task takes precedence. Verify the model in the returned
+metadata for both roles. If the requested model is unavailable or changes,
+record that fact and keep any required gate open without silently substituting
+another model.
 
 1. Select the exact model explicitly for non-interactive review; do not use a
    floating `opus`, `best` or `default` alias as audit provenance.

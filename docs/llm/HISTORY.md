@@ -1,3 +1,13 @@
+- 2026-12-22 - Codex - Apply D-042 to the shared advisor and reviewer policy. Trace: role=executor, state=policy-update, validation=version-and-role-checks, next=review-and-selective-adoption. Dossier=no_change.
+
+D-042 updates the managed section and HOW_TO_USE.md. Keep the general
+runtime default, exception handling and family separation. Project copies
+are subject to selective adoption. No fleet-wide operation or runtime setting
+change is included.
+
+Files: LLM_START_HERE.md, HOW_TO_USE.md, docs/llm/DECISIONS.md,
+docs/llm/HANDOFF.md, docs/llm/REVIEWS.md and 4.33.1 release markers.
+
 ## 2026-12-11 - Session-entry toolkit check deployed on DEV
 
 Published 4.33.0 at `55bd55d`. The recorded two central origins matched their

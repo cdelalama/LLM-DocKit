@@ -1,3 +1,15 @@
+## 2026-12-22 - Advisory and independent review selection
+
+Opus 5.6 high (`claude-opus-5-6`, verified assistant and usage metadata,
+tools disabled) returned GO on the source diff of tree
+`7a9762b32b466bfe68cea469944ea367d7a312a7` before this receipt.
+Packet `1249c96e5278db67560dc3f3278c01e239d2a1cdfdff22806af946c9aa819f0f`.
+Receipt `d8baf9d81f13a5ae298d53aa62161373d5f5cccf1194614f4f2b64038d95abda`. The reviewer
+assessed the supplied text, not the live hosts. The operator decision is
+dated 2026-12-21 UTC and the record follows local time in Paris. The full
+managed block retains 5.5 only as the general default and mentions Fable
+only in the prohibition on fallback. D-024 refers to this toolkit.
+
 ## 2026-12-11 - Session-entry source freshness review
 
 Exact Fable 5.2 gave SOURCE_GO on the version check, unchanged client commands,

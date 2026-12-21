@@ -1567,3 +1567,16 @@ it, fails closed; without the declaration, old validation behavior remains.
 This lets DocKit itself keep its prior published HANDOFF as a byte-exact
 suffix under the owner source-review packet while publishing a new current
 block. The historical suffix is documentary evidence, not current state.
+
+## D-042 - Use Opus 5.6 for Claude advice and independent review
+
+On 2026-12-21 the operator explicitly selected Opus 5.6 for both roles from
+that point forward. Use exact `claude-opus-5-6` at high effort and verify the
+provider metadata. This amends only the two roles in D-024. Keep its general
+runtime default and coauthor preference for other work. A task-specific
+operator selection takes precedence. Never silently substitute a different
+model or count same-family review as independent. Keep prior receipts intact.
+
+The managed block in LLM_START_HERE.md carries the choice. Use the selective
+update in HOW_TO_USE.md when an adopter needs this block. D-038 still governs
+distribution. A central update does not establish adoption on other hosts.

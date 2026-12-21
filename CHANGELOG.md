@@ -4,6 +4,13 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.33.1] - 2026-12-22
+
+### Changed
+
+- Select exact Opus 5.6 at high effort for Claude advice and independent review.
+  Keep the general Claude Code default and historical review evidence intact.
+
 ## [4.33.0] - 2026-12-11
 
 ### Added
