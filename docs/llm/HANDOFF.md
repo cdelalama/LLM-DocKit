@@ -1,3 +1,42 @@
+<!-- doc-version: 4.34.0 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-23. See D-043 in `docs/llm/DECISIONS.md` for
+  project recovery, supervised upgrades and the decision before continuing.
+- Current source version: 4.34.0
+- Preserve the D-042 independent review requirement and existing client,
+  Windows, DF-058, roadmap and recovery work. No unattended fleet update.
+
+## Open work - next concrete step
+
+Use `docs/RESUMING_WORK.md` and `scripts/dockit-adoption.py` to verify each
+authorized adopter on its published branch. Inspect owner exceptions and test
+a previous topic without the prior chat. Check local checkout and trusted
+startup delivery separately. See `docs/llm/RESUME.md` for topic routes.
+
+## Do Not Touch
+
+Keep historical evidence, registered work, project-specific hooks and local
+edits. Leave installed trust, permissions, runtime and backups under their
+existing authority. No global document cap.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-23
+- Subject: `0446fa0` docs: select Opus 5.6 high for Claude advice and review
+- Commit time: 2026-12-21 23:23:36 UTC
+- Repo state: starting anchor for the D-043 recovery and adoption release.
+- Validation: check release identity, content verification, routes and deferrals.
+- Next gate: confirm published contents and entry behavior in each adopter.
+- Dossier: local refresh due after publication. Shared delivery remains paused.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.33.1 -->
 # LLM-DocKit handoff
 

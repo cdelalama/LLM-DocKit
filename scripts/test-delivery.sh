@@ -242,11 +242,31 @@ git -C "$original" archive "$fixture_base" | tar -x -C "$R"
 sed 's/integration_max_age=86400/integration_max_age=5/' "$R/$C" > "$TMP/ttl-contract"; cp "$TMP/ttl-contract" "$R/$C"
 git -C "$R" init -q; git -C "$R" config user.name Fixture; git -C "$R" config user.email fixture@example.invalid
 git -C "$R" add .; git -C "$R" commit -qm 'short integration lifetime'
+# Test the age boundary itself. A loaded machine can spend more than the
+# entire five-second TTL creating the test evidence. Only this fixture sees
+# the fixed clock. Neither the delivery code nor the host clock is changed.
+mkdir "$TMP/clock"
+cat > "$TMP/clock/date" <<'CLOCK'
+#!/bin/sh
+if [ "$#" -eq 1 ] && [ "$1" = +%s ]; then
+    printf '%s\n' "$TEST_EPOCH"
+else
+    exec "$REAL_DATE" "$@"
+fi
+CLOCK
+chmod +x "$TMP/clock/date"
+REAL_DATE=$(command -v date)
+TEST_EPOCH=$(date +%s)
+export REAL_DATE TEST_EPOCH
+PATH="$TMP/clock:$PATH"
+export PATH
 record init >/dev/null; probe pass ttl-case >/dev/null
 record review --verdict approved --blockers 0 --file review.md >/dev/null
 record integration >/dev/null
 ok 'explicit independent integration TTL initially allows readiness' check
-sleep 6
+TEST_EPOCH=$((TEST_EPOCH + 5))
+ok 'integration receipt remains valid at the exact age boundary' check
+TEST_EPOCH=$((TEST_EPOCH + 1))
 no 'expired integration receipt blocks with still-fresh probe evidence' check
 cp "$OUT" "$TMP/ttl-output"
 ok 'expired receipt reports integration rather than probe failure' grep -q 'INTEGRATION: stale' "$TMP/ttl-output"

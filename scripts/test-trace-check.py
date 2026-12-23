@@ -39,7 +39,7 @@ class TraceCheck(unittest.TestCase):
         self.handoff = docs / "HANDOFF.md"
         self.history = docs / "HISTORY.md"
         self.handoff.write_text(f"## Trace Anchor\nRole: executor\nSubject: `{self.initial}` Initial subject\n2000-01-02 06:43:29 UTC\nRepo state: fixture\nValidation: fixture\nNext: fixture\n")
-        self.args = argparse.Namespace(project=self.root, since="2000-01-01", upstream="main", reject_current=False)
+        self.args = argparse.Namespace(project=self.root, since="2000-01-01", upstream="main", reject_current=False, history_boundary="")
 
     def git(self, *args):
         return subprocess.check_output(["git", "-C", str(self.root), *args], env=self.env,

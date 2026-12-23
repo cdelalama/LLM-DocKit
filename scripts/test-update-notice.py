@@ -108,7 +108,9 @@ def main() -> int:
 
         sync = root / "scripts" / "dockit-sync.sh"
         shutil.copy2(SOURCE.with_name(sync.name), sync)
-        git(root, "add", sync.as_posix())
+        adoption = sync.with_name("dockit-adoption.py")
+        shutil.copy2(SOURCE.with_name(adoption.name), adoption)
+        git(root, "add", sync.as_posix(), adoption.as_posix())
         (root / managed).write_text("new approved\n")
         git(root, "add", managed)
         git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "upgrade")

@@ -202,7 +202,8 @@ if [ -d .forgeos ]; then rmdir .forgeos 2>/dev/null || :; fi
 rm -f dockit-sync-manifest.yml
 rm -f scripts/dockit-sync.sh
 rm -f scripts/dockit-sync-check.sh
-rm -f scripts/dockit-update-notice.py scripts/test-update-notice.py
+rm -f scripts/dockit-update-notice.py scripts/test-update-notice.py scripts/dockit-adoption.py scripts/test-adoption.py
+rm -f docs/llm/RESUME.md
 rm -f scripts/dockit-init-project.sh
 
 # Owner records are not portable templates. Only the new target is reset.

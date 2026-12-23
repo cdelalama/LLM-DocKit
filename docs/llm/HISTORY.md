@@ -1,3 +1,11 @@
+- 2026-12-23 - Codex - Implement D-043 topic recovery and a supervised upgrade decision in 4.34.0. Trace: role=executor, state=source-candidate, validation=topic-recovery-and-release-regressions, next=verify-published-adopters. Dossier=refresh-after-publication.
+
+Recover past work with `docs/RESUMING_WORK.md`, `docs/llm/RESUME.md` and
+`scripts/dockit-resume.py`. Preserve details and provenance beyond the first
+read. The optional guard never truncates. See `HOW_TO_USE.md` for ownership,
+version evidence and deferrals. Check each published adopter, operator view
+and client separately. The source change installs no hook and grants no trust.
+
 - 2026-12-22 - Codex - Apply D-042 to the shared advisor and reviewer policy. Trace: role=executor, state=policy-update, validation=version-and-role-checks, next=review-and-selective-adoption. Dossier=no_change.
 
 D-042 updates the managed section and HOW_TO_USE.md. Keep the general

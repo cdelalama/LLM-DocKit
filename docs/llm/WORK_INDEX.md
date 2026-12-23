@@ -1,5 +1,6 @@
 # Parent-owned task workspaces
 
+- [shared-resume-20261223](work/shared-resume-20261223.json): closed; Publish portable topic recovery, safe update prompts and verified adoption.
 - [toolkit-freshness-on-session-20261211](work/toolkit-freshness-on-session-20261211.json): closed; Replace periodic update discovery with a bounded session entry check
 - [dual-toolkit-refresh-20261211](work/dual-toolkit-refresh-20261211.json): closed; Verify and report approved DocKit and ForgeOS updates from every adopted session
 - [scoped-protocol-20261211](work/scoped-protocol-20261211.json): closed; Review and publish operation-specific protocol adoption

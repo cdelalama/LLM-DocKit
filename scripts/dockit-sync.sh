@@ -33,7 +33,7 @@ unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE \
 # Constants
 # ============================================================================
 
-SYNC_TOOL_VERSION="1.2.1"
+SYNC_TOOL_VERSION="1.3.0"
 SUPPORTED_SCHEMA_VERSION="1"
 DOCKIT_DIR_NAME=".dockit"
 
@@ -667,56 +667,9 @@ STATEEOF
 # Config reading (.dockit-config.yml)
 # ============================================================================
 
-# Read adoption_mode from .dockit-config.yml (default: full)
-read_adoption_mode() {
-    _config_file="$1/.dockit-config.yml"
-    if [ -f "$_config_file" ]; then
-        _mode=$(grep '^adoption_mode:' "$_config_file" 2>/dev/null | head -1 | \
-            sed 's/^adoption_mode:[[:space:]]*//' | tr -d '[:space:]')
-        if [ -n "$_mode" ]; then
-            echo "$_mode"
-            return
-        fi
-    fi
-    echo "full"
-}
-
-# Check if a section is excluded for a file
-# Usage: is_section_excluded project_root filename section_id
+# Both tools consume the same parsed project policy, including partial mode.
 is_section_excluded() {
-    _config_file="$1/.dockit-config.yml"
-    _filename="$2"
-    _section_id="$3"
-
-    if [ ! -f "$_config_file" ]; then
-        return 1  # not excluded
-    fi
-
-    # Simple parse: find lines after "  filename:" that contain "- section_id"
-    _in_file=false
-    while IFS= read -r _line; do
-        case "$_line" in
-            *"$_filename:"*)
-                _in_file=true
-                ;;
-            *"- $_section_id"*)
-                if $_in_file; then
-                    return 0  # excluded
-                fi
-                ;;
-            *":"*)
-                if $_in_file; then
-                    # Check if this is still indented (part of the list) or a new key
-                    case "$_line" in
-                        "    -"*)  ;;  # list item, continue
-                        "  "*)  _in_file=false ;;  # new file key
-                        *)  _in_file=false ;;
-                    esac
-                fi
-                ;;
-        esac
-    done < "$_config_file"
-    return 1  # not excluded
+    grep -Fqx "exclude:$3" "$_preserved"
 }
 
 # ============================================================================
@@ -835,11 +788,20 @@ sync_copy() {
         return
     fi
 
-    # Compare hashes
-    _tmpl_hash=$(hash_file "$_template_file")
-    _down_hash=$(hash_file "$_downstream_file")
-
-    if [ "$_tmpl_hash" = "$_down_hash" ]; then
+    # Compare actual copies. Never strip whitespace from executable content.
+    case "$_relpath" in
+        *.md)
+            mkdir -p "$TMPDIR/normalized/$(dirname "$_relpath")"
+            cp "$_template_file" "$TMPDIR/normalized/$_relpath"
+            if [ -f "$_project_root/VERSION" ]; then
+                cp "$_project_root/VERSION" "$TMPDIR/normalized/VERSION"
+                (normalize_project_doc_version "$TMPDIR/normalized" "$_relpath")
+            fi
+            _expected_copy="$TMPDIR/normalized/$_relpath"
+            ;;
+        *) _expected_copy="$_template_file" ;;
+    esac
+    if cmp -s "$_expected_copy" "$_downstream_file"; then
         report_entry "$_relpath" "SKIPPED" "already up to date"
         return
     fi
@@ -1066,7 +1028,7 @@ sync_section_merge() {
     _template_file="$DOCKIT_ROOT/$_relpath"
     _downstream_file="$_project_root/$_relpath"
     _state_file="$PROJECT_GIT_DIR/$DOCKIT_DIR_NAME/state.yml"
-    _adoption_mode=$(read_adoption_mode "$_project_root")
+    _adoption_mode=$(sed -n 's/^mode://p' "$_preserved")
 
     if [ ! -f "$_template_file" ]; then
         report_entry "$_relpath" "ERROR" "template file not found"
@@ -1385,46 +1347,30 @@ sync_yaml_merge() {
         return
     fi
 
-    # Parse template entries (path as identity key)
-    _tmpl_entries="$TMPDIR/yaml_tmpl.txt"
-    grep '^[[:space:]]*-[[:space:]]*path:' "$_template_file" | \
-        sed 's/^[[:space:]]*-[[:space:]]*path:[[:space:]]*//' > "$_tmpl_entries" || true
-
-    # Parse downstream entries
-    _down_entries="$TMPDIR/yaml_down.txt"
-    grep '^[[:space:]]*-[[:space:]]*path:' "$_downstream_file" | \
-        sed 's/^[[:space:]]*-[[:space:]]*path:[[:space:]]*//' > "$_down_entries" || true
-
-    # Extract template paths for comparison
-    _tmpl_paths="$TMPDIR/yaml_tmpl_paths.txt"
-    sed 's/[[:space:]]*marker:.*//' "$_tmpl_entries" > "$_tmpl_paths"
-
-    # Build merged file
+    # Keep every owner entry and comment in place. Insert missing targets only.
     _merged="$TMPDIR/yaml_merged.yml"
-
-    # Preserve downstream header (everything up to and including "targets:")
-    awk '/^targets:/ { print; exit } { print }' "$_downstream_file" > "$_merged"
-
-    # Write all template entries
-    while IFS= read -r _entry; do
-        echo "- path: $_entry" >> "$_merged"
-    done < "$_tmpl_entries"
-
-    # Find downstream-only entries (paths not in template)
-    _has_local=false
-    while IFS= read -r _dentry; do
-        _dpath=$(echo "$_dentry" | sed 's/[[:space:]]*marker:.*//')
-        if ! grep -qx "$_dpath" "$_tmpl_paths"; then
-            if ! $_has_local; then
-                echo "# --- Project-specific entries (preserved by dockit-sync) ---" >> "$_merged"
-                _has_local=true
-            fi
-            echo "- path: $_dentry" >> "$_merged"
-        fi
-    done < "$_down_entries"
-
-    # Ensure trailing newline
-    echo "" >> "$_merged"
+    if ! awk '
+        FNR == NR && /^ *- path:/ { wanted[$3] = $5; rows[++n] = $0; names[n] = $3; next }
+        FNR == NR { next }
+        /^targets:/ { headers++ }
+        /^ *- path:/ {
+            if ($3 in wanted && $5 != wanted[$3]) bad = 1
+            present[$3] = 1
+        }
+        { line[++count] = $0 }
+        END {
+            if (bad || headers != 1) exit 1
+            for (i = 1; i <= count; i++) {
+                print line[i]
+                if (line[i] ~ /^targets:/)
+                    for (j = 1; j <= n; j++)
+                        if (!(names[j] in present)) print rows[j]
+            }
+        }
+    ' "$_template_file" "$_downstream_file" > "$_merged"; then
+        report_entry "$_relpath" "ERROR" "check target markers, or keep the project manifest in .dockit-preserve"
+        return
+    fi
 
     # Compare result with current downstream
     _merged_hash=$(hash_file "$_merged")
@@ -1686,6 +1632,31 @@ sync_project() {
     _entries_file="$TMPDIR/entries.txt"
     parse_manifest "$MANIFEST" "$_entries_file"
 
+    # The central helper reads paths and policy only. Never source project config.
+    _adoption_tool="$DOCKIT_ROOT/scripts/dockit-adoption.py"
+    _preserved="$TMPDIR/preserved"
+    set -- --project "$_project_root" --preflight --selectors "$ONLY_SELECTORS"
+    if [ "$MODE" = "apply" ]; then set -- "$@" --applying; fi
+    if ! python3 -I "$_adoption_tool" "$@" > "$_preserved"; then
+        report_entry "__project__" "ERROR" "check project policy, paths, release record and central checkout"
+        release_lock
+        return 1
+    fi
+
+    while IFS= read -r _issue; do
+        case "$_issue" in
+            conflict:*)
+                HAS_CONFLICTS=true
+                report_entry "${_issue#conflict:}" "CONFLICT" "unknown local content. Review ownership, exclude_sections or .dockit-preserve before replacement"
+                ;;
+        esac
+    done < "$_preserved"
+    if $HAS_CONFLICTS; then
+        print_summary
+        release_lock
+        return 1
+    fi
+
     # Selective rollout should not be blamed for validation drift that already
     # existed. Classify and leave that adopter byte-identical.
     if [ -n "$ONLY_SELECTORS" ]; then
@@ -1718,6 +1689,15 @@ sync_project() {
     # Process each manifest entry
     while read -r _relpath _strategy; do
         if ! entry_is_selected "$_relpath"; then
+            continue
+        fi
+
+        if grep -Fqx "$_relpath" "$_preserved"; then
+            if [ -n "$ONLY_SELECTORS" ]; then
+                report_entry "$_relpath" "ERROR" "project-owned path in .dockit-preserve"
+            else
+                report_entry "$_relpath" "SKIPPED" "project-owned path in .dockit-preserve"
+            fi
             continue
         fi
 
@@ -1770,6 +1750,37 @@ sync_project() {
             fi
             _project_failed=true
             report_entry "__project__" "ERROR" "rolled back: post-sync validation failure"
+        fi
+    fi
+
+    if [ "$MODE" = "dry-run" ] && ! $_project_failed && [ -z "$ONLY_SELECTORS" ]; then
+        if [ ! -f "$_project_root/.dockit-version.json" ]; then
+            report_entry ".dockit-version.json" "NEW" "verify the adopted release after applying"
+        elif ! python3 -I "$_adoption_tool" --project "$_project_root" >/dev/null 2>&1; then
+            report_entry ".dockit-version.json" "UPDATED" "verify managed content before updating the record"
+        fi
+    fi
+
+    # A full marker-based adoption must survive a fresh clone. Never advance
+    # a receipt for a selective update, a dry run or a failed transaction.
+    if [ "$MODE" = "apply" ] && ! $_project_failed && [ -z "$ONLY_SELECTORS" ] &&
+        [ -f "$_project_root/.dockit-enabled" ]; then
+        _stamp=".dockit-version.json"
+        if python3 -I "$_adoption_tool" --project "$_project_root" >/dev/null 2>&1; then
+            report_entry "$_stamp" "SKIPPED" "already verified for this release"
+        elif ! python3 -I "$_adoption_tool" --project "$_project_root" --emit > "$TMPDIR/release.json"; then
+            _project_failed=true
+        elif ! cmp -s "$TMPDIR/release.json" "$_project_root/$_stamp"; then
+            backup_file "$_project_root" "$_stamp"
+            if ! cp "$TMPDIR/release.json" "$_project_root/$_stamp"; then
+                _project_failed=true
+            else
+                report_entry "$_stamp" "UPDATED" "verified adoption record"
+            fi
+        fi
+        if $_project_failed; then
+            rollback "$_project_root" "$BACKUP_DIR"
+            report_entry "__project__" "ERROR" "rolled back: unverified full adoption"
         fi
     fi
 

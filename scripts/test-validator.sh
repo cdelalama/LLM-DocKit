@@ -265,6 +265,11 @@ EOF
     write_version_files "$_repo" "1.2.3"
 }
 
+sync_fixture_footer() {
+    # Use a known section from the tested source. Other text is owner content.
+    sed -n '/^<!-- DOCKIT-TEMPLATE:START footer -->$/,/^<!-- DOCKIT-TEMPLATE:END footer -->$/p' "$PROJECT_ROOT/LLM_START_HERE.md"
+}
+
 init_sync_section_repo() {
     _repo="$1"
     _footer_mode="$2"
@@ -284,11 +289,8 @@ EOF
 
 Local project prose stays above synced template sections.
 
-<!-- DOCKIT-TEMPLATE:START footer -->
----
-Old footer text.
-<!-- DOCKIT-TEMPLATE:END footer -->
 EOF
+    sync_fixture_footer >>"$_repo/LLM_START_HERE.md"
     else
         cat >"$_repo/LLM_START_HERE.md" <<'EOF'
 # Old adopter start guide
@@ -313,11 +315,8 @@ init_sync_versioned_doc_repo() {
 <!-- doc-version: 0.1.0 -->
 # Versioned adopter start guide
 
-<!-- DOCKIT-TEMPLATE:START footer -->
----
-Old footer text.
-<!-- DOCKIT-TEMPLATE:END footer -->
 EOF
+    sync_fixture_footer >>"$_repo/LLM_START_HERE.md"
 
     cat >"$_repo/.dockit-enabled" <<'EOF'
 enabled: true
@@ -1210,9 +1209,9 @@ else
         && "$SYNC_TOOL" --dry-run --project "$SYNC_WORKTREE" \
             --only docs/FAILURE_LEARNING.md >"$OUT" 2>&1 \
         && ! grep -q 'not a git repository' "$OUT" \
-        && "$PROJECT_ROOT/scripts/dockit-sync-check.sh" --src-root "$_worktree_scan" \
+        && ! "$PROJECT_ROOT/scripts/dockit-sync-check.sh" --src-root "$_worktree_scan" \
             >"$OUT" 2>&1 \
-        && grep -q 'CURRENT' "$OUT" \
+        && grep -q 'RECORDED' "$OUT" \
         && ! "$SYNC_TOOL" --dry-run --project "$SYNC_WORKTREE/nested" \
             >"$OUT.nested" 2>&1 \
         && grep -q 'not a git repository' "$OUT.nested" \
@@ -1250,8 +1249,14 @@ else
     sync_fixture() {
         _sf_repo="$TMP_ROOT/$1"; _sf_eol="$2"; shift 2
         init_sync_section_repo "$_sf_repo" "with-footer"
-        printf "%s$_sf_eol" "$@" '<!-- DOCKIT-TEMPLATE:START footer -->' '---' 'Old footer text.' \
-            '<!-- DOCKIT-TEMPLATE:END footer -->' >"$_sf_repo/LLM_START_HERE.md"
+        printf "%s$_sf_eol" "$@" >"$_sf_repo/LLM_START_HERE.md"
+        sync_fixture_footer | while IFS= read -r _footer_line; do
+            printf "%s$_sf_eol" "$_footer_line"
+        done >>"$_sf_repo/LLM_START_HERE.md"
+        if grep -q '^<!-- DOCKIT-TEMPLATE:START checklist -->' "$_sf_repo/LLM_START_HERE.md"; then
+            # The unusual title/nesting is local on purpose, retain this section.
+            printf 'exclude_sections:\n  LLM_START_HERE.md:\n    - checklist\n' >>"$_sf_repo/.dockit-config.yml"
+        fi
         git -C "$_sf_repo" commit -qam fixture
     }
     sync_twice() {
@@ -1344,8 +1349,8 @@ else
     sync_fixture sync-anchor-nested '\n' '# Guide' '' '<!-- DOCKIT-TEMPLATE:START checklist -->' \
         '<!-- DOCKIT-TEMPLATE:START do-not-touch -->' '<!-- DOCKIT-TEMPLATE:END do-not-touch -->' '' "$SYNC_HEADING" '' \
         '<!-- DOCKIT-TEMPLATE:END checklist -->' ''
-    sync_case "dockit-sync keeps the footer placement: heading after a nested managed section closes" \
-        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "<!-- DOCKIT-TEMPLATE:START checklist -->" past-checklist && grep -qF "$SYNC_FALLBACK" "$OUT.first"'
+    sync_case "dockit-sync rejects ambiguous nested markers before selecting a placement" \
+        '"$SYNC_TOOL" --init-state --project "$_sf_repo" >"$OUT.first" 2>&1 && ! "$SYNC_TOOL" --apply --project "$_sf_repo" --only LLM_START_HERE.md:do-not-touch >"$OUT" 2>&1 && grep -q "nested, duplicate or unpaired" "$OUT" && git -C "$_sf_repo" diff --quiet -- LLM_START_HERE.md'
 
     sync_unsafe_footer_case() {
         _suf_label="$1"; _suf_open="$2"
@@ -1378,8 +1383,8 @@ else
     sync_fixture sync-partial-local '\n' '# Guide' '' "$SYNC_HEADING" '' '### Leave no residue' 'Local wording.' ''
     printf 'adoption_mode: partial\n' >"$_sf_repo/.dockit-config.yml"
     git -C "$_sf_repo" commit -qam "partial adopter with its own rule"
-    sync_case "dockit-sync leaves a partial adopter's local rule alone and updates its footer" \
-        'sync_twice "$_sf_repo" && ! grep -q "DOCKIT-TEMPLATE:START leave-no-residue" "$_sf_repo/LLM_START_HERE.md" && grep -qx "Local wording." "$_sf_repo/LLM_START_HERE.md" && ! grep -q "Old footer text." "$_sf_repo/LLM_START_HERE.md"'
+    sync_case "dockit-sync leaves a partial adopter's local rule alone and retains its current footer" \
+        'sync_twice "$_sf_repo" && ! grep -q "DOCKIT-TEMPLATE:START leave-no-residue" "$_sf_repo/LLM_START_HERE.md" && grep -qx "Local wording." "$_sf_repo/LLM_START_HERE.md" && grep -q "Every change must be documented." "$_sf_repo/LLM_START_HERE.md"'
 
     sync_fixture sync-local-rule '\n' '# Guide' '' "$SYNC_HEADING" '' '### Leave no residue' 'Local wording.' ''
     sync_case "dockit-sync reports an unmarked local section instead of duplicating it" \
@@ -1435,7 +1440,7 @@ else
             --only LLM_START_HERE.md:independent-review-policy >"$OUT" 2>&1 \
         && grep -q '<!-- DOCKIT-TEMPLATE:START independent-review-policy -->' \
             "$SYNC_ONLY_REPO/LLM_START_HERE.md" \
-        && grep -q 'Old footer text.' "$SYNC_ONLY_REPO/LLM_START_HERE.md" \
+        && grep -q 'Every change must be documented.' "$SYNC_ONLY_REPO/LLM_START_HERE.md" \
         && ! grep -q '<!-- DOCKIT-TEMPLATE:START trace-protocol -->' \
             "$SYNC_ONLY_REPO/LLM_START_HERE.md" \
         && grep -q '^template_version: "3.9.9"$' "$SYNC_ONLY_STATE" \
@@ -1691,9 +1696,12 @@ Local project review constraint retained by the conflict test.' "$SYNC_MISSING_R
         >"$SYNC_MISSING_REPO/LLM_START_HERE.local"
     mv "$SYNC_MISSING_REPO/LLM_START_HERE.local" "$SYNC_MISSING_REPO/LLM_START_HERE.md"
     cp "$SYNC_MISSING_REPO/LLM_START_HERE.md" "$SYNC_MISSING_REPO/LLM_START_HERE.before-conflict"
+    cp "$SYNC_MISSING_REPO/.git/.dockit/state.yml" "$SYNC_MISSING_REPO/state.before-conflict"
     if ! "$SYNC_TOOL" --apply --project "$SYNC_MISSING_REPO" >"$OUT" 2>&1 \
         && grep -q 'LLM_START_HERE.md:independent-review-policy.*CONFLICT' "$OUT" \
-        && grep -q '__project__.*ERROR.*rolled back: conflicts' "$OUT" \
+        && grep -q '0 updated, 0 new, 0 skipped, 1 conflicts, 0 errors' "$OUT" \
+        && ! test -e "$SYNC_MISSING_REPO/.dockit-version.json" \
+        && cmp -s "$SYNC_MISSING_REPO/state.before-conflict" "$SYNC_MISSING_REPO/.git/.dockit/state.yml" \
         && cmp -s "$SYNC_MISSING_REPO/LLM_START_HERE.before-conflict" \
             "$SYNC_MISSING_REPO/LLM_START_HERE.md"; then
         note_pass "dockit-sync protects local edits after selective whole-file creation"

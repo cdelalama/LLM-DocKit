@@ -23,6 +23,17 @@ if [ -z "$STAGED" ]; then
     exit 0
 fi
 
+# Optional continuity guard. Read both versions of the setting so a staged
+# removal cannot silently turn off protection for that same commit.
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+    for _dk_config in HEAD:.dockit-config.yml :.dockit-config.yml; do
+        if git show "$_dk_config" 2>/dev/null | grep -Eq '^resume_guard:[[:space:]]*strict[[:space:]]*(#.*)?$'; then
+            python3 scripts/dockit-resume.py --check HEAD --staged || exit 1
+            break
+        fi
+    done
+fi
+
 # --- Check 1: VERSION staged -> all manifest targets must be staged ---
 if echo "$STAGED" | grep -q '^VERSION$'; then
     if [ -f "$MANIFEST" ]; then

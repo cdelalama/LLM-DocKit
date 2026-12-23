@@ -1,4 +1,4 @@
-<!-- doc-version: 4.33.1 -->
+<!-- doc-version: 4.34.0 -->
 # Codex CLI Integration
 
 LLM-DocKit's session-start onboarding uses `scripts/dockit-bootstrap-context.sh`.
@@ -99,6 +99,17 @@ Use `dockit-update-notice.py refresh-sources --apply` for the explicit update
 of clean central main checkouts. Diverged or locally edited checkouts keep
 their content. Installed ForgeOS helper activation and project template
 adoption remain separate. The two already trusted hook commands are unchanged.
+
+### Project version and recovery
+
+At entry, review the [recovery procedure](../RESUMING_WORK.md) and check
+the managed files against the approved release. The central helper reads the
+portable record even in a fresh clone. It never runs project code to compare
+versions. A verified newer release calls for one operator choice before
+proceeding. Respect existing authorization or an explicit deferral for the
+same clone and version. Report uncertainty or offline operation. A timeout
+cannot establish that the project is current. Without trusted hooks, follow
+the procedure manually. No installation or update runs on the operator's behalf.
 
 ## Ownership
 

@@ -224,6 +224,15 @@ $READING_ORDER
 
   + docs/llm/HANDOFF.md (always — current session focus, do-not-touch zones)
 
+Before continuing:
+  - Check the approved published DocKit release and the managed files in this project.
+    For a verified newer version ask once whether to update or keep working with
+    the current one. Respect prior authorization or deferral. No automatic sync.
+    Offline or unattended, report uncertainty and continue independent work.
+  - Resume from a verified Git snapshot with scripts/dockit-resume.py --full TOPIC
+    or the owner reader. See docs/RESUMING_WORK.md when available. Resolve later
+    evidence, holds and failed attempts yourself. Never ask for a chat recap.
+
 Protocol:
   - First substantive reply must begin with one of:
       'Onboarding loaded.'           after reading the listed files, or

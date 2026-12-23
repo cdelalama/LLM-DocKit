@@ -1580,3 +1580,33 @@ model or count same-family review as independent. Keep prior receipts intact.
 The managed block in LLM_START_HERE.md carries the choice. Use the selective
 update in HOW_TO_USE.md when an adopter needs this block. D-038 still governs
 distribution. A central update does not establish adoption on other hosts.
+
+## D-043 - Recover context from source and ask once about an upgrade
+
+On 2026-12-23 Carlos requested that projects retain context across agents,
+including minor observations. He authorized a supervised upgrade of existing
+adopters and asked for an explicit choice on future verified upgrades before
+continuing. This amends the advisory behavior of D-038. Its separation of
+central instructions, adopter files and installed hooks still applies.
+
+Read the approved default branch, recent receipts and the owner records,
+including linked evidence outside the short entry pages. Keep the active
+handoff focused. Preserve earlier receipts, provenance, decisions and small
+clues. Give the next agent a route to the detail. Test cold retrieval after
+moving a topic. Agents recover their own context. They may need a new decision
+or physical observation from the operator, never a recap of recorded work.
+No shared size limit or automatic deletion follows. Each owner can enable
+stricter checks. See `docs/RESUMING_WORK.md`.
+
+Check both published source and adoption. For a verified newer release,
+identify the project, versions and impact, then ask once before proceeding.
+An existing authorization or explicit deferral resolves that choice. Respect
+the operator's decision for that clone and release. Unattended or offline
+runs report any gap and continue compatible work. Missing operation-specific
+prerequisites remain binding. No silent updates, timer, downgrade, global
+hook trust or runtime permission follow from a notice.
+
+Portable records cover only declared managed files after a successful full
+sync. Review unknown copies and owner exclusions first. A local state file,
+selective update, source publication or installed hook cannot establish a
+complete adopter update. Check each published project separately.

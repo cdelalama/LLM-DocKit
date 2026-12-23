@@ -21,6 +21,11 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Validate documentation state
         run: scripts/dockit-validate-session.sh --human
+      - name: Topic recovery, adoption evidence and entry notices
+        run: |
+          if [ -f scripts/test-resume.py ]; then python3 scripts/test-resume.py; fi
+          if [ -f scripts/test-adoption.py ]; then python3 scripts/test-adoption.py; fi
+          if [ -f scripts/test-update-notice.py ]; then python3 scripts/test-update-notice.py; fi
       - name: Validator regression tests
         run: scripts/test-validator.sh
       - name: Stop process lifecycle regressions

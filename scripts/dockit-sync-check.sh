@@ -5,12 +5,14 @@
 # Usage: scripts/dockit-sync-check.sh [--src-root PATH]
 #
 # States:
-#   CURRENT   -- template_version matches LLM-DocKit VERSION
+#   CURRENT   -- portable record and managed content match this DocKit release
+#   CHECK     -- record differs, invalid, newer or managed content drifted
+#   RECORDED  -- matching local state only. Registration is not verification.
 #   OUTDATED  -- template_version differs (string compare, not SemVer)
 #   NO_STATE  -- has .dockit-enabled but no state.yml in its Git directory
 #   (partial) -- detail suffix when adoption_mode=partial in .dockit-config.yml
 #
-# Exit 0 if all CURRENT, exit 1 if any OUTDATED or NO_STATE.
+# Exit 0 if all CURRENT, exit 1 if any project needs attention.
 #
 # This script runs ONLY from LLM-DocKit root. It is NOT copied to downstream.
 
@@ -86,13 +88,23 @@ for _dir in "$SRC_ROOT"/*/; do
     _config_file="$_dir/.dockit-config.yml"
     if [ -f "$_config_file" ]; then
         _amode=$(grep '^adoption_mode:' "$_config_file" 2>/dev/null | head -1 | \
-            sed 's/^adoption_mode:[[:space:]]*//' | tr -d '[:space:]')
+            sed 's/#.*//;s/^adoption_mode:[[:space:]]*//' | tr -d '[:space:]')
         if [ "$_amode" = "partial" ]; then
             _adoption_detail=" (partial)"
         fi
     fi
 
     # Determine status
+    if [ -e "$_dir/.dockit-version.json" ]; then
+        if _receipt=$(python3 -I "$DOCKIT_ROOT/scripts/dockit-adoption.py" --project "$_dir" 2>&1); then
+            printf "  %-30s %-12s %s\n" "$_name" "CURRENT${_adoption_detail}" "v$TEMPLATE_VERSION (managed files verified)"
+        else
+            printf "  %-30s %-12s %s\n" "$_name" "CHECK" "$_receipt"
+            HAS_PROBLEMS=true
+        fi
+        continue
+    fi
+
     if [ ! -f "$_state_file" ]; then
         _common_git_dir=$(git -C "$_dir" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || _common_git_dir=""
         if [ -n "$_common_git_dir" ] && [ "$_common_git_dir" != "$_git_dir" ]; then
@@ -110,7 +122,8 @@ for _dir in "$SRC_ROOT"/*/; do
         sed 's/^template_version:[[:space:]]*//' | tr -d '"' | tr -d "'" | tr -d '[:space:]')
 
     if [ "$_project_version" = "$TEMPLATE_VERSION" ]; then
-        printf "  %-30s %-12s %s\n" "$_name" "CURRENT${_adoption_detail}" "v$_project_version"
+        printf "  %-30s %-12s %s\n" "$_name" "RECORDED${_adoption_detail}" "v$_project_version (local state only)"
+        HAS_PROBLEMS=true
     else
         printf "  %-30s %-12s %s\n" "$_name" "OUTDATED${_adoption_detail}" "v$_project_version -> v$TEMPLATE_VERSION"
         HAS_PROBLEMS=true

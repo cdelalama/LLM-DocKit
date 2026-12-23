@@ -1,9 +1,11 @@
-<!-- doc-version: 4.33.1 -->
+<!-- doc-version: 4.34.0 -->
 # <PROJECT_NAME>
 
 <One-line description of what this project does.>
 
 **Version:** see [VERSION](VERSION) | [CHANGELOG](CHANGELOG.md)
+
+To return to earlier work, see [Resuming work](docs/RESUMING_WORK.md).
 
 ## Overview
 

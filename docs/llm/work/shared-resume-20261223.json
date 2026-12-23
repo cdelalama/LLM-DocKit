@@ -1,0 +1,10 @@
+{
+  "artifacts": [],
+  "branch": "",
+  "id": "shared-resume-20261223",
+  "next_step": "Verify this release in the separate adopter repositories. Retire only the integrated central checkout after publication.",
+  "project": "LLM-DocKit",
+  "purpose": "Publish portable topic recovery, safe update prompts and verified adoption.",
+  "schema": 1,
+  "state": "closed"
+}

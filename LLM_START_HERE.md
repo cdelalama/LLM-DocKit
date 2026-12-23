@@ -1,29 +1,18 @@
-## DocKit source maintainer context - 2026-12-09
+## DocKit source maintainer context
 
-Source version: 4.30.1. Current owner state and next action are in
-`docs/llm/HANDOFF.md`; source architecture is in `HOW_TO_USE.md` under
-"Source maintainer context". README, PROJECT_CONTEXT and ARCHITECTURE below
-are distributable starter templates, not an inventory of DocKit runtime.
-This preface is source-only and is removed by the initializer.
+Source version: 4.34.0. Read the active block in `docs/llm/HANDOFF.md` and
+the maintainer section in `HOW_TO_USE.md`. Project context and architecture
+below are starter templates. The initializer removes this source preface.
 
 ### Open work - next concrete step
 
-4.30.1 adds a bounded SessionStart checkout warning and records primary
-checkout custody in `docs/LEAVE_NO_RESIDUE.md`. The warning uses cached refs;
-fetching and reconciliation remain explicit. Source 4.30.1 is published; Home Infra source observation and adopter
-installation remain separate; see the current status in
-`docs/llm/HANDOFF.md`. Separately, central
-update-notice client acceptance remains open. The retained Windows path fix
-in `scripts/dockit-init-project.sh` remains for DocKit maintainer review. See
-`docs/llm/HANDOFF.md`.
-Orca Trace uses `scripts/dockit-trace-status.sh --language es`; terminal
-clients retain the text format.
-Previous source observations are preserved in
-`docs/archive/ONBOARDING_OWNER_STATUS_BEFORE_2026-11-26.md`; they are historical,
-not today's next actions. Existing fleet, DF-058 and recovery obligations remain
-in the current handoff with their owners.
+Verify project adoption with `scripts/dockit-adoption.py` and the recovery
+procedure in `docs/RESUMING_WORK.md`. Preserve approval and client boundaries.
+Existing roadmap, client qualification, Windows path review, DF-058 and
+recovery obligations retain their owners. See `docs/llm/HANDOFF.md` and
+`docs/archive/ONBOARDING_OWNER_STATUS_BEFORE_2026-11-26.md` for prior work.
 
-<!-- doc-version: 4.33.1 -->
+<!-- doc-version: 4.34.0 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 
@@ -178,6 +167,24 @@ Validation commands also own their children and scratch files. Avoid per-edit
 history scans. Verify retirement on success, failure and cancellation and
 reconcile an interrupted run before retrying. Follow docs/RUNTIME_LIFECYCLE.md.
 <!-- DOCKIT-TEMPLATE:END runtime-lifecycle -->
+
+<!-- DOCKIT-TEMPLATE:START resume-work -->
+### Resume work without the previous chat
+
+Before proceeding, check the approved published DocKit release against the
+project's managed files. When a newer version is verified, ask once whether
+to update now or continue with the current version. Honor an existing approval
+or deferral. Never silently update. If offline or unattended, report the gap
+and continue work that does not require the update.
+
+Follow `docs/RESUMING_WORK.md`. Recover the subject from the fetched default
+branch with `python3 scripts/dockit-resume.py --full "topic"` or the project's
+own reader. Check newer evidence, holds, prior attempts and the next step.
+Never ask the operator for a recap. Keep details and small clues in the owner
+record. Preserve earlier HISTORY bytes. Update current sections in place
+unless the project preserves an immutable historical suffix. No automatic
+truncation, task closure or renewal of permissions.
+<!-- DOCKIT-TEMPLATE:END resume-work -->
 
 <!-- DOCKIT-TEMPLATE:START doc-update-rules -->
 ### Documentation Update Rules

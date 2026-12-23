@@ -311,6 +311,31 @@ deployment, or authorized for runtime changes. Preserve dirty worktrees; use a
 clean dedicated worktree for an authorized publication when necessary, and do
 not reset or stash unrelated work.
 
+### Returning to work or upgrading
+
+Use [Resuming work](docs/RESUMING_WORK.md) for the session-entry decision,
+examples and recovery checks. A question about a verified newer release is
+a choice for this project. A standing approval or a recorded deferral already
+answers it. Never ask the operator to recover an earlier conversation.
+
+A successful full sync records its scope in `.dockit-version.json`. Commit this
+file with the project. Verify it from the trusted toolkit with
+`python3 scripts/dockit-adoption.py --project PATH`. The record identifies the
+source commit used to sync and the version. The check compares the actual
+managed content with the local toolkit. Separately verify the published
+toolkit and the project's approved revision. The record is neither a signature
+nor permission to replace local work. New or selective installations without
+a full receipt require inspection.
+
+Keep reviewed project-specific copies by listing exact paths in
+`.dockit-preserve`, one per line. Only `copy` or `yaml-merge` targets are valid.
+For example, retain `scripts/pre-commit-hook.sh` for an owner-specific gate.
+Section ownership still uses `exclude_sections` with unquoted file keys
+and indented block lists. Check the exclusions,
+unmarked sections in partial projects, installed hooks and project controls
+before accepting an update. Each belongs to the project. Revisit exceptions
+when an operation needs the corresponding upstream change.
+
 ### Checking All Projects at Once
 
 ```sh
@@ -321,10 +346,14 @@ Output:
 ```
   PROJECT                        STATUS       DETAILS
   -------                        ------       -------
-  nas-backup                     CURRENT      v4.0.0
-  cortex                         OUTDATED     v3.0.0 -> v4.0.0
-  youtube2text                   NO_STATE     run --init-state
+  example-one                    CURRENT      v4.34.0 (managed files verified)
+  example-two                    RECORDED     v4.34.0 (local state only)
+  example-three                  NO_STATE     run --init-state
 ```
+
+A `CHECK` row needs review of its release or managed content. The scan covers
+only the local marked checkouts beneath the chosen root. Verify each published
+default branch separately. A remote checkout and a local checkout can differ.
 
 ### Adoption Modes
 
@@ -616,9 +645,22 @@ docs/
 - If you only want to sync some sections, set `adoption_mode: partial` in `.dockit-config.yml`
 
 **Q: dockit-sync shows CONFLICT**
-- You edited a section locally AND the template changed the same section
-- Review both versions and decide which to keep
-- Use `--force` to accept the template version, or update the template to include your changes
+- Review both versions of a changed section or an unrecognized local copy.
+  State initialization does not confer ownership. A fresh registration can
+  discover conflicts in already marked sections.
+- Preserve owner material explicitly. Unknown copies stop before writes,
+  including when a section override was requested. Shallow source history
+  may require the full approved central checkout to recognize an old file.
+- Reconcile local changes and preview the result before applying. Repair
+  ambiguous or nested markers before any selective sync. A private baseline
+  can lag a verified pull from another clone. Compare the published record,
+  actual sections and excluded paths first. Only after matching the
+  template at the recorded release, reinitialize that checkout with
+  `--init-state` and the correct registration identity. Replacing a
+  `pre-registration` identity with an evidenced release during initialization
+  requires `--force` and an explicit provenance decision. Prefer a reviewed
+  full sync to advance the release. Repeat the dry run. Never rebaseline
+  around an unresolved local edit.
 
 **Q: "No sync state found" error**
 - Run `--init-state` first: `scripts/dockit-sync.sh --init-state --project /path`

@@ -1,3 +1,40 @@
+## 2026-12-23 - DocKit 4.34.0 independent source receipt
+
+Codex authored the changes. Independent reviewer `claude-opus-5-6`
+at high effort returned SOURCE_GO in rounds 25 to 27. The final tree before
+this receipt was `943d23f5c5aa2ea7a5e9f648583f98696e532a7f`.
+The source-only packet was
+`d75ad826d4e3a7759ea02c8c7a00c126c9594ef66a25e294a5c4f24ae99adaab`.
+Round 27 capture `031442db9f989f441167fff634ad57eb918c169298a9f87a6370ac03019c4c00`.
+Round 28 confirmed the outstanding evidence,
+capture `21ed67118b12ec0cbce53764c659d18035a6469807d4468e46257674e2094460`.
+
+On that tree, 161 validator tests passed with zero failures. The output has
+two additional lines for spacing and the summary. Session validation exited
+zero with five warnings. Recovery passed 22 tests and adoption passed 16.
+The selective conflict test checks the entry, state, absence of the portable
+record and the sync counters. Two Stop fixtures missed readiness on the
+first run. All four passed on an unchanged retry. The cause is unconfirmed.
+Delivery tests passed with the fixture clock isolated. The reviewer assessed
+supplied evidence. Each adopter and client needs separate verification.
+
+## 2026-12-23 - D-043 recovery and version choice
+
+The Codex author obtained independent advice from `claude-opus-5-6` at high
+effort. Round 22 supported separate evidence for adoption, scope and delivery.
+Round 23 returned NO_GO on the initial source. The candidate now protects
+unrecognized copies, shares one partial-mode policy, honors deferrals across
+legacy state, install and session reload, and completes the release version.
+The reader warns on a missing target and continues with recoverable evidence.
+Strict validation still rejects a newly broken route.
+Round 24 accepted the prior published documentation range separately. Its
+NO_GO on the upgrade identified a first-registration hazard. A local state
+file could make an unknown section look approved. The corrected preflight
+compares selected sections against template history before writes, including
+in a fresh clone. Preserve intentional local wording through explicit exclusions.
+Review does not establish
+delivery to a client, a project or a runtime.
+
 ## 2026-12-22 - Advisory and independent review selection
 
 Opus 5.6 high (`claude-opus-5-6`, verified assistant and usage metadata,

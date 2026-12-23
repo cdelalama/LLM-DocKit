@@ -230,6 +230,25 @@
       "coverage_claim": "declared_corpus_only",
       "remaining_backfill": "Earlier historical coverage and owner queues remain unchanged.",
       "cursor": "Before claiming a failure case closed or deploying correction detection across clients."
+    },
+    {
+      "id": "B-resume-20261223",
+      "date": "2026-12-23",
+      "sources": [
+        {
+          "path": "docs/llm/DECISIONS.md",
+          "contains": "## D-043"
+        }
+      ],
+      "excluded": [
+        "Private project details, prompts and other sessions."
+      ],
+      "unknown": [
+        "Unobserved checkouts, other clients and older conversations."
+      ],
+      "coverage_claim": "declared_corpus_only",
+      "remaining_backfill": "Retain all prior historical queues. Verify publication and client coverage separately.",
+      "cursor": "Before an upgrade, cold resumption or a change to the entry procedure."
     }
   ],
   "entries": [
@@ -637,7 +656,7 @@
           "path": "docs/integrations/CODEX.md"
         }
       ],
-      "rationale": "D-038 delivers current instructions and once-per-change notices. Automatic writes into 49 repositories, ten of them dirty with other sessions' work, stay operator-gated."
+      "rationale": "D-038 delivers current instructions and once-per-change notices. Automatic writes into 49 repositories, ten of them dirty with other sessions' work, stay operator-gated. D-043 authorizes this supervised rollout. Unattended future writes remain deferred."
     },
     {
       "id": "REF-D-039",
@@ -670,6 +689,29 @@
       "recall_trigger": "When a consented native-session capture mechanism can compare corrections with case coverage without reading unrelated private chats.",
       "documentation_refs": [{"path": "docs/FAILURE_LEARNING.md"}, {"path": "docs/DOWNSTREAM_FEEDBACK.md"}],
       "rationale": "The 4.26.0 validator checks declared cases only; silent omission detection needs explicit source scope and privacy review."
+    },
+    {
+      "id": "REF-D-043-RESUME",
+      "record": "reference",
+      "kind": "accepted_decision",
+      "title": "Recover prior context and ask once about a verified release",
+      "origin": {
+        "date": "2026-12-23",
+        "attribution": "Carlos directed that agents resume independently, preserve minor clues and offer supervised updates.",
+        "sources": [
+          {
+            "path": "docs/llm/DECISIONS.md",
+            "contains": "## D-043"
+          }
+        ]
+      },
+      "batch": "B-resume-20261223",
+      "owner": "LLM-DocKit",
+      "recall_trigger": "Before changing recovery depth, size limits or upgrade decisions.",
+      "ref": {
+        "path": "docs/llm/DECISIONS.md",
+        "contains": "## D-043"
+      }
     }
   ],
   "task_reconciliations": [
@@ -826,6 +868,14 @@
       "task": "docs/llm/work/wt_f514a0c9d97112c2.json",
       "ideas": [
         "REF-D-035"
+      ],
+      "no_ideas_reason": null
+    },
+    {
+      "task": "docs/llm/work/shared-resume-20261223.json",
+      "ideas": [
+        "IDEA-FLEET-AUTO-SYNC-20261127",
+        "REF-D-043-RESUME"
       ],
       "no_ideas_reason": null
     }

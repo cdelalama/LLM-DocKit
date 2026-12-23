@@ -42,3 +42,8 @@ To avoid Windows encoding issues, keep `docs/llm/*` ASCII-only when possible.
 ## Idea continuity
 
 Read `docs/llm/IDEA_INDEX.json` before relevant brainstorming. Policy: `docs/IDEA_CONTINUITY.md`. Existing owner registers retain decision authority and roadmap priority. Coverage is the declared batch only.
+
+## Returning to a topic
+
+Use the [recovery procedure](../RESUMING_WORK.md) to resume from a pinned
+revision. Keep evidence in its owning record and preserve earlier receipts.

@@ -46,6 +46,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -164,7 +165,7 @@ def adoption_status(root: Path, revision: str, paths: list[str]) -> int:
             raise ValueError("use the full approved DocKit commit")
         git_output(DOCKIT_ROOT, "merge-base", "--is-ancestor", revision, "refs/remotes/origin/main")
         manifest = git_output(DOCKIT_ROOT, "show", f"{revision}:dockit-sync-manifest.yml").decode()
-        copied = set(re.findall(r"^\s*- path: ([\w./-]+) strategy: copy\s*$", manifest, re.MULTILINE))
+        copied = set(re.findall(r"^\s*- path: ([\w./-]+) +strategy: copy\s*$", manifest, re.MULTILINE))
         root = root.resolve(strict=True)
         if Path(os.fsdecode(git_output(root, "rev-parse", "--show-toplevel").rstrip(b"\n"))) != root:
             raise ValueError("use the actual checkout root")
@@ -188,7 +189,76 @@ def adoption_status(root: Path, revision: str, paths: list[str]) -> int:
         return 1
 
 
-def notice(root: Path, old: str | None, new: str) -> str:
+def project_key(root: Path) -> str:
+    """Private, per-clone decision shared by linked worktrees."""
+    common = git_output(root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+    return hashlib.sha256(common.rstrip(b"\n")).hexdigest()
+
+
+def deferred(root: Path, version: str, loaded: dict | None = None) -> bool:
+    key = project_key(root)
+    if loaded is not None:
+        return loaded.get(META, {}).get("deferred", {}).get(key) == version
+    with State() as state:
+        return state.data.get(META, {}).get("deferred", {}).get(key) == version
+
+
+def defer(root: Path, version: str) -> None:
+    root = root.resolve(strict=True)
+    if (dockit_project(str(root)) != root or not (root / ".dockit-enabled").is_file()
+            or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version) or version != central_version()):
+        raise ValueError("use an adopted project and the exact central release")
+    key = project_key(root)
+    with State() as state:
+        state.data.setdefault(META, {}).setdefault("deferred", {})[key] = version
+        state.save()
+
+
+def checkout_version(root: Path) -> tuple[str, str]:
+    record = root / ".dockit-version.json"
+    if record.is_symlink():
+        return "", "unverified"
+    if not record.exists():
+        return template_version(root), "local state only"
+    try:
+        # Only the trusted central checker may read an untrusted adopter.
+        run = subprocess.run([sys.executable, "-I", str(SCRIPT.with_name("dockit-adoption.py")),
+                              "--project", str(root)], capture_output=True, timeout=1, check=False)
+        if run.returncode in (0, 3):
+            data = json.loads(run.stdout)
+            return data["adopted"], data["status"]
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        pass
+    return "", "unverified"
+
+
+def update_action(root: Path, old: str, new: str, status: str, verified: bool, *, loaded: dict | None = None) -> str:
+    # Instructions for an agent, never a sync or a decision on the operator's behalf.
+    if status == "current" and old == new:
+        return ""
+    if status == "ahead":
+        return "Project is newer than the central source. Verify the approved revision. Do not downgrade."
+    if status == "drifted":
+        return f"Recorded DocKit {old}, managed files differ. Review local changes before a sync."
+    if status != "current":
+        try:
+            if deferred(root, new, loaded):
+                return "This release was deferred for the clone. Continue compatible work without asking again."
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return "Check the prior operator decision and approved version before proposing a change."
+    if status != "behind" or not verified:
+        return ("Check the published release and the actual project files first. "
+                "If a newer release is verified, ask once before proceeding unless already decided. "
+                "Never infer an update or a downgrade from an unverified comparison.")
+    later = shlex.join([str(SCRIPT), "defer", "--project", str(root), "--version", new])
+    return (f"Identify the project and summarize the dry run in one sentence. "
+            f"Before continuing, ask once in the operator's language unless already approved or deferred: "
+            f"¿Actualizo DocKit de {old} a {new} en este proyecto o seguimos con {old}? "
+            "Wait for the choice before changing files. With prior approval, proceed without asking again. "
+            f"For a deferral use {later} and continue compatible work. Unattended runs report only.")
+
+
+def notice(root: Path, old: str | None, new: str, loaded: dict | None = None) -> str:
     bootstrap = shlex.quote(str(DOCKIT_ROOT / "scripts" / "dockit-bootstrap-context.sh"))
     if old:
         head = f"LLM-DocKit update notice: the central DocKit instructions changed from {old} to {new} during this session."
@@ -200,27 +270,29 @@ def notice(root: Path, old: str | None, new: str) -> str:
         f"Reload them once now: {bootstrap} --human --project {shlex.quote(str(root))}",
         "Follow the reloaded rules from this turn on (for example, generate Trace with the collector it names).",
     ]
-    tv = template_version(root)
-    if (root / ".dockit-enabled").exists() and tv and tv != new:
+    tv, status = checkout_version(root)
+    if (root / ".dockit-enabled").is_file() and (tv != new or status != "current"):
         sync = shlex.quote(str(DOCKIT_ROOT / "scripts" / "dockit-sync.sh"))
         lines.append(
-            f"This project's synced template files are at {tv}, not {new}. Do not sync them on your own: "
+            f"This project records a template at {tv or 'unrecorded'} ({status}). "
             f"template sync is operator-gated (dry run: {sync} --dry-run --project {shlex.quote(str(root))})."
         )
+        lines.append(update_action(root, tv, new, status, False, loaded=loaded))
     return "\n".join(lines)
 
 
-def startup_adoption_notice(cwd: str) -> None:
+def startup_adoption_notice(cwd: str, verified: bool = False) -> None:
     root = dockit_project(cwd)
     if not root or root == DOCKIT_ROOT or not (root / ".dockit-enabled").is_file():
         return
     version = central_version()
-    adopted = template_version(root)
-    if version and adopted != version:
+    adopted, status = checkout_version(root)
+    if version and (adopted != version or status != "current"):
         sync = shlex.quote(str(DOCKIT_ROOT / "scripts" / "dockit-sync.sh"))
-        print(f"LLM-DocKit checkout at {adopted or 'unrecorded'}; local central copy at {version}. "
+        print(f"LLM-DocKit checkout at {adopted or 'unrecorded'}; local central copy at {version} ({status}). "
               "Resolve the owner-approved revision before an operation that needs updated managed files. "
               f"Inspect the affected checkout with {sync} --dry-run --project {shlex.quote(str(root))}.")
+        print(update_action(root, adopted, version, status, verified))
 
 
 def toolkits() -> tuple[tuple[str, Path, str], ...]:
@@ -260,13 +332,21 @@ def compare_published_toolkit(spec: tuple[str, Path, str]) -> tuple[str, int]:
             f"{published[:12]}. Check and refresh the approved central source before dependent work.", 3)
 
 
-def check_published_toolkits(quiet: bool = False) -> int:
+def check_published_toolkits(quiet: bool = False, project: str | None = None) -> int:
     # The independent network requests share the hook's five-second budget.
     with ThreadPoolExecutor(max_workers=2) as pool:
         results = list(pool.map(compare_published_toolkit, toolkits()))
     for message, code in results:
         if code or not quiet:
             print(message, flush=True)
+    if project is not None:
+        verified = results[0][1] == 0
+        if verified:
+            try:
+                verified = git_output(DOCKIT_ROOT, "show", "HEAD:VERSION", timeout=0.4).decode().strip() == central_version()
+            except (OSError, ValueError, subprocess.SubprocessError):
+                verified = False
+        startup_adoption_notice(project, verified)
     codes = [code for _, code in results]
     return 1 if 1 in codes else max(codes, default=0)
 
@@ -359,9 +439,8 @@ def run_hook(event: str) -> int:
     source = str(payload.get("source") or "startup")
     fresh_start = source in ("startup", "clear")
     if event == "start" and (fresh_start or source == "resume"):
-        startup_adoption_notice(cwd)
         if dockit_project(cwd) is not None:
-            check_published_toolkits(quiet=True)
+            check_published_toolkits(quiet=True, project=cwd)
     if event == "prompt" or fresh_start or source == "resume":
         emit_toolkit_notice(session, cwd)
     now = int(time.time())
@@ -402,7 +481,7 @@ def run_hook(event: str) -> int:
         current_seen = current.get("v") if isinstance(current, dict) else None
         if not version or current_seen == version or current_seen != seen:
             return 0
-        message = notice(root, seen, version)
+        message = notice(root, seen, version, st.data)
         sys.stdout.write(message + "\n")
         sys.stdout.flush()  # raises if the client did not accept it: baseline stays, retry later
         st.data[session] = {"v": version, "t": now}
@@ -607,14 +686,28 @@ def blank(lines: list[str]) -> bool:
 
 
 def strip_codex(text: str) -> str:
-    lines = [l for l in text.splitlines()
-             if l.strip() not in (BEGIN, END, "# Managed by LLM-DocKit scripts/dockit-update-notice.py (central-only).")]
+    # Different central installations can share one profile. Their human
+    # markers have identical labels. Only remove labels around our handlers.
+    lines = text.splitlines()
+    start = None
+    remove = set()
+    for i, line in enumerate(lines):
+        if line.strip() == BEGIN:
+            start = i
+        if start is not None and line.strip() == END:
+            if any(is_owned_handler(part) for part in toml_chunks(lines[start + 1:i])):
+                remove.update((start, i))
+                if lines[start + 1].strip() == "# Managed by LLM-DocKit scripts/dockit-update-notice.py (central-only).":
+                    remove.add(start + 1)
+            start = None
+    lines = [line for i, line in enumerate(lines) if i not in remove]
     chunks = toml_chunks(lines)
     out = [chunks[0]]
     i = 1
     while i < len(chunks):
         ch = chunks[i]
         if is_owned_handler(ch):
+            out.append([line for line in ch[1:] if line.strip().startswith("#")])
             i += 1
             continue
         header = header_of(ch[0])
@@ -622,6 +715,7 @@ def strip_codex(text: str) -> str:
         if parent and blank(ch[1:]) and i + 1 < len(chunks) and is_owned_handler(chunks[i + 1]):
             nxt = header_of(chunks[i + 2][0]) if i + 2 < len(chunks) else ""
             if nxt != f"[[hooks.{parent}.hooks]]":  # no foreign sibling handler under this parent
+                out.append([line for line in ch[1:] + chunks[i + 1][1:] if line.strip().startswith("#")])
                 i += 2
                 continue
         out.append(ch)
@@ -679,7 +773,7 @@ def record_install() -> None:
     with State() as st:
         meta = st.data.get(META) if isinstance(st.data.get(META), dict) else {}
         if "installed_at" not in meta:  # a repeated install never restarts the grace window
-            st.data[META] = {"installed_at": int(time.time())}
+            st.data[META] = {**meta, "installed_at": int(time.time())}
             st.save()
 
 
@@ -688,6 +782,9 @@ def main(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
     hook = sub.add_parser("hook")
     hook.add_argument("--event", choices=[e for e, _ in EVENTS], required=True)
+    later = sub.add_parser("defer", help="record an explicit operator deferral for this clone and release")
+    later.add_argument("--project", required=True, type=Path)
+    later.add_argument("--version", required=True)
     adoption = sub.add_parser("adoption-status", help="read back scoped managed helpers against an approved commit")
     adoption.add_argument("--project", required=True, type=Path)
     adoption.add_argument("--revision", required=True)
@@ -705,6 +802,13 @@ def main(argv: list[str]) -> int:
             return run_hook(args.event)
         except Exception:  # a notice must never break the user's prompt
             return 0
+    if args.cmd == "defer":
+        try:
+            defer(args.project, args.version)
+            return 0
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            print(f"Deferral not recorded: {error}", file=sys.stderr)
+            return 1
     if args.cmd == "adoption-status":
         return adoption_status(args.project, args.revision, args.paths)
     if args.cmd == "check-sources":

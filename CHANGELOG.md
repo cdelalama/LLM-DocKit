@@ -4,6 +4,31 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.34.0] - 2026-12-23
+
+### Added
+
+- Recover a topic from a fetched Git revision with `scripts/dockit-resume.py`.
+  Read detailed owner records, previous attempts, decisions and smaller clues
+  after the front pages change. Optional checks protect receipts and routes.
+- Verify adoption from a fresh clone using `.dockit-version.json`. Distinguish
+  local registration, partial ownership, changed copies and verified content.
+
+### Changed
+
+- Ask once before proceeding with a verified newer release. Remember explicit
+  deferrals per clone and release. A previous approval still applies.
+- Review unknown copies before syncing. Keep local files in `.dockit-preserve`.
+  Retain local version targets, comments and hook ownership.
+
+### Fixed
+
+- Keep private notice decisions across installation and session reload.
+- Normalize document versions only in copied Markdown, leaving script fixtures
+  intact. Test receipt expiry against a fixture clock at both sides of the
+  exact limit. Keep unrelated installer labels on shared Codex profiles.
+- Exercise the Trace batch checker with its current history-boundary argument.
+
 ## [4.33.1] - 2026-12-22
 
 ### Changed
