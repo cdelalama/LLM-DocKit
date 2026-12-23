@@ -4,6 +4,14 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.34.1] - 2026-12-24
+
+### Fixed
+
+- A project can follow a shared guide without copying a central DocKit
+  document or creating an optional work index. Keep explicit local routes,
+  required references and previously present evidence protected.
+
 ## [4.34.0] - 2026-12-23
 
 ### Added

@@ -1,3 +1,44 @@
+<!-- doc-version: 4.34.1 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-24. See D-043 in `docs/llm/DECISIONS.md` for
+  project recovery, supervised upgrades and the decision before continuing.
+- The 4.34.1 reader accepts references to absent optional files or to
+  DocKit itself. Explicit routes and previously present records stay protected.
+- Current source version: 4.34.1
+- Preserve the D-042 independent review requirement and existing client,
+  Windows, DF-058, roadmap and recovery work. No unattended fleet update.
+
+## Open work - next concrete step
+
+Use `docs/RESUMING_WORK.md` and `scripts/dockit-adoption.py` to verify each
+authorized adopter on its published branch. Inspect owner exceptions and test
+a previous topic without the prior chat. Check local checkout and trusted
+startup delivery separately. See `docs/llm/RESUME.md` for topic routes.
+
+## Do Not Touch
+
+Keep historical evidence, registered work, project-specific hooks and local
+edits. Leave installed trust, permissions, runtime and backups under their
+existing authority. No global document cap.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-24
+- Subject: `80961b8` feat: recover project context and verify supervised DocKit upgrades
+- Commit time: 2026-12-23 23:34:33 UTC
+- Repo state: 4.34.0 exposed a conditional reference in older projects.
+- Validation: 26 recovery tests and a staged check on an older project.
+- Next gate: confirm published contents and entry behavior in each adopter.
+- Dossier: local refresh due after publication. Shared delivery remains paused.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.34.0 -->
 # LLM-DocKit handoff
 

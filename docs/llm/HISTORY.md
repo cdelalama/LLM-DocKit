@@ -1,3 +1,5 @@
+- 2026-12-24 - Codex - Fix 4.34.1 continuity checks for the D-043 rollout. A shared guide can refer to a central file or a file read only when present. Keep real records, named routes and required links protected. Trace: role=executor, state=verified-on-staged-adopter, validation=26-recovery-tests, next=review-and-check-published-adoptions. Dossier=refresh-with-4.34.
+
 - 2026-12-23 - Codex - Implement D-043 topic recovery and a supervised upgrade decision in 4.34.0. Trace: role=executor, state=source-candidate, validation=topic-recovery-and-release-regressions, next=verify-published-adopters. Dossier=refresh-after-publication.
 
 Recover past work with `docs/RESUMING_WORK.md`, `docs/llm/RESUME.md` and

@@ -130,13 +130,26 @@ def directory(content: bytes, *, strict: bool = True) -> dict[str, set[str]]:
     return dict(routes)
 
 
-def coverage(content: dict[str, bytes], *, strict: bool = True) -> tuple[set[str], dict[str, set[str]]]:
+def coverage(content: dict[str, bytes], *, strict: bool = True,
+             available: set[str] | None = None) -> tuple[set[str], dict[str, set[str]]]:
     routes = directory(content[ROUTES], strict=strict) if ROUTES in content else {}
     owners = set().union(*routes.values())
     for path in FRONT:
         # A corrupt byte outside a valid old route must not block a repair.
         text = content.get(path, b"").decode(errors="strict" if strict else "replace")
-        owners.update("docs/" + p for p in OWNER.findall(text) if ".." not in p.split("/") and "docs/" + p != ROUTES)
+        for link in OWNER.finditer(text):
+            target = "docs/" + link[1]
+            if ".." in link[1].split("/") or target == ROUTES:
+                continue
+            # The shared guide can name a different repository or an optional
+            # file. Keep every explicit route and every real local record,
+            # including one present only on the old side of a deletion.
+            if available is not None and target not in available:
+                if text.endswith("LLM-DocKit ", 0, link.start()):
+                    continue
+                if re.match(r"`? (?:when|if) present\b", text[link.end():link.end() + 24]):
+                    continue
+            owners.add(target)
     return owners, routes
 
 
@@ -197,8 +210,9 @@ def check(base: str, target: str | None) -> None:
         raise ValueError(f"Restore {ROUTES} as a tracked regular file.")
     # A bad line published without the hook must not prevent its own repair.
     # Retain every recoverable alias and check new directory bytes strictly.
-    was, old_routes = coverage(before, strict=False)
-    now, new_routes = coverage(after, strict=before.get(ROUTES) != after.get(ROUTES))
+    available = old.keys() | new.keys()
+    was, old_routes = coverage(before, strict=False, available=available)
+    now, new_routes = coverage(after, strict=before.get(ROUTES) != after.get(ROUTES), available=available)
     missing = (now - new.keys()) - (was - old.keys())
     if missing:
         raise ValueError("Missing or non-regular topic records: " + ", ".join(sorted(missing)))

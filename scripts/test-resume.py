@@ -55,6 +55,29 @@ class ContinuityTests(unittest.TestCase):
     def check(self, success: bool = True) -> str:
         return self.cli("--check", "HEAD", "--staged", success=success)
 
+    def test_shared_guide_does_not_require_toolkit_or_optional_files(self) -> None:
+        self.stage("LLM_START_HERE.md", "Follow LLM-DocKit docs/OPERATOR_CLARITY.md for examples.\n"
+                   "Read `docs/llm/WORK_INDEX.md` when present.\n"
+                   "Read docs/ARCHITECTURE.md if present.\n")
+        self.check()
+
+    def test_optional_mention_cannot_mask_a_required_link(self) -> None:
+        self.stage("LLM_START_HERE.md", "Read `docs/llm/WORK_INDEX.md` when present.\n"
+                   "See [evidence](docs/llm/WORK_INDEX.md).\n")
+        self.assertIn("WORK_INDEX.md", self.check(success=False))
+
+    def test_optional_mention_cannot_mask_a_named_route(self) -> None:
+        self.stage("LLM_START_HERE.md", "Follow LLM-DocKit docs/OPERATOR_CLARITY.md for examples.\n")
+        self.stage(ROUTES, TABLE + "- `clarity` [Local](../OPERATOR_CLARITY.md)\n")
+        self.assertIn("OPERATOR_CLARITY.md", self.check(success=False))
+
+    def test_optional_mention_still_protects_real_project_evidence(self) -> None:
+        self.stage("LLM_START_HERE.md", "Read `docs/llm/WORK_INDEX.md` when present.\n")
+        self.stage("docs/llm/WORK_INDEX.md", "Earlier task and its open hold.\n")
+        self.git("commit", "-qm", "record")
+        self.git("rm", "docs/llm/WORK_INDEX.md")
+        self.assertIn("WORK_INDEX.md", self.check(success=False))
+
     def test_find_the_entire_owner_without_a_front_page_or_chat(self) -> None:
         self.stage(HANDOFF, "Different subject.\n")
         self.check()

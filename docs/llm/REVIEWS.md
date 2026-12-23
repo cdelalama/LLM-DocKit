@@ -1,3 +1,19 @@
+## 2026-12-24 - DocKit 4.34.1 continuity review
+
+Codex authored the fix. Independent `claude-opus-5-6` at high effort
+returned SOURCE_GO for tree `d543611fb4cb7c9496f38e87734c5f7d374f06b4` before this
+receipt. Round 29 capture
+`a55820124ca98c7b7c5aa9ddad8f88714ac68049a8333cbccc3adc5a4a045590`.
+Source-only packet
+`275a62de17c095b10885f4ea000351dfe9d5e28654543a51922c4dd7215e8f37`.
+
+Session validation passed. All 161 validator tests and 26 recovery tests
+passed. The author also tested deletion of a real local record named after
+the literal `LLM-DocKit ` qualifier. The check rejected it. Only missing
+files named with that qualifier or the suffix `when present` or `if present`
+can skip the inferred requirement. Explicit topic routes remain required.
+Review covered supplied source and evidence. No client or adopter acceptance.
+
 ## 2026-12-23 - DocKit 4.34.0 independent source receipt
 
 Codex authored the changes. Independent reviewer `claude-opus-5-6`
