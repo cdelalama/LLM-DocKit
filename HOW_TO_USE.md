@@ -243,6 +243,12 @@ Content **between** markers gets updated by sync. Content **outside** markers (y
 
 ### Opting In a Project
 
+A fresh scaffold includes the entry instructions. It has no proof of
+synchronization yet. For projects adopting the toolkit, finish the owner
+profile first and review template conflicts, marker exclusions and local
+files. Follow the steps below with the approved central checkout. A tool
+update requires an operator decision unless already authorized.
+
 1. Create `.dockit-enabled` in the project root. Empty and comment-only marker
    files are both accepted; the file's presence is the opt-in signal:
    ```sh
@@ -265,6 +271,12 @@ Content **between** markers gets updated by sync. Content **outside** markers (y
    ```sh
    /path/to/LLM-DocKit/scripts/dockit-sync.sh --apply --project /path/to/your-project
    ```
+
+6. Check `python3 /path/to/LLM-DocKit/scripts/dockit-adoption.py --project /path/to/your-project`.
+   Publish the verified `.dockit-version.json` with the marker, project
+   controls and managed files. Recheck the published branch. Follow
+   [the recovery guide](docs/RESUMING_WORK.md) on entry and resume even
+   on a client without hooks. Never infer client activation from the record.
 
 #### Registering an established adoption
 

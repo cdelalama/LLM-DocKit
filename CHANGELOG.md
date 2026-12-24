@@ -4,6 +4,18 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.34.4] - 2026-12-24
+
+### Fixed
+
+- Bound checkout, host intake and backlog probes during project startup.
+  Keep the reading order available with actionable manual checks if a
+  probe fails. Escape control bytes and backslashes in SessionStart JSON.
+- Run standalone validator tests without a central sync tool. Exercise
+  project normalization fixtures when present. Central CI still requires
+  the executable tool and its full test suite. The workflow shared with
+  new projects selects this requirement only in the central repository.
+
 ## [4.34.3] - 2026-12-24
 
 ### Fixed

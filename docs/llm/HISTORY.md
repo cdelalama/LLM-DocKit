@@ -1,3 +1,5 @@
+- 2026-12-24 - Codex - In 4.34.4 keep project onboarding available during slow host intake and separate central sync tests from standalone validator checks. Keep owner approvals independent. Trace: role=executor, state=source-candidate, validation=checkout-intake-backlog-and-JSON, next=review-and-check-published-adopters. Dossier=refresh-after-publication.
+
 - 2026-12-24 - Codex - In 4.34.3 count interpreter startup and check two GitHub heads with one DEV request. Retain the origin and local version checks, explicit deferral and manual Git path. Trace: role=executor, state=source-candidate, validation=prototype-delivery-and-fallback, next=recheck-installed-clients. Dossier=refresh-after-publication.
 
 - 2026-12-24 - Codex - Address slow session entry in 4.34.2 under D-043. Keep trusted user commands unchanged and add an explicit check when Git or state is slow. Trace: role=executor, state=source-candidate, validation=observed-installed-client-timeout, next=measure-entry-and-reviewed-adoption. Dossier=refresh-after-publication.

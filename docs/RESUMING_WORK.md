@@ -2,6 +2,14 @@
 
 ## Before starting or returning
 
+On POSIX with Python 3, project SessionStart reserves up to nine seconds
+for cached Git state, host intake and backlog queries together. If a probe
+does not finish, keep reading the project and run the indicated check
+separately. Where process cancellation is unavailable, inspect Git and
+follow the host's manual route. Unknown adoption grants no runtime
+permission. A slow diagnostic never removes the reading order or waives
+the separate check for a newer DocKit release.
+
 1. Resolve the project's approved remote and default branch. Fetch in the
    authorized session. Preserve local changes, other worktrees and the parent
    ledger. An old checkout can still read the fetched Git blobs.

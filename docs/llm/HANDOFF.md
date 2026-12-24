@@ -1,3 +1,46 @@
+<!-- doc-version: 4.34.4 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-24. See D-043 in `docs/llm/DECISIONS.md` for
+  project recovery, supervised upgrades and the decision before continuing.
+- The 4.34.4 session check is time-limited. If unverified, use the
+  longer check in `docs/RESUMING_WORK.md` before offering an upgrade.
+- SessionStart limits optional diagnostics. Follow any manual check it
+  reports. Preserve owner decisions and run required intake before runtime.
+- Current source version: 4.34.4
+- Preserve the D-042 independent review requirement and existing client,
+  Windows, DF-058, roadmap and recovery work. No unattended fleet update.
+
+## Open work - next concrete step
+
+Use `docs/RESUMING_WORK.md` and `scripts/dockit-adoption.py` to verify each
+authorized adopter on its published branch. Inspect owner exceptions and test
+a previous topic without the prior chat. Check local checkout and trusted
+startup delivery separately. See `docs/llm/RESUME.md` for topic routes.
+
+## Do Not Touch
+
+Keep historical evidence, registered work, project-specific hooks and local
+edits. Leave installed trust, permissions, runtime and backups under their
+existing authority. No global document cap.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-24
+- Subject: `bdcd4b2` fix: include interpreter startup and verify both toolkit branches in one DEV read
+- Commit time: 2026-12-24 00:49:25 UTC
+- Repo state: host intake took 18 seconds on an adopter with a 15-second client limit.
+- Validation: eight checkout, policy and JSON regressions passed on DEV.
+- Next gate: confirm published contents and entry behavior in each adopter.
+- Dossier: local refresh due after publication. Shared delivery remains paused.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.34.3 -->
 # LLM-DocKit handoff
 

@@ -8,10 +8,11 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 import unittest
 
 
-SCRIPT = Path(__file__).with_name("dockit-bootstrap-context.sh")
+SCRIPT = Path(__file__).absolute().with_name("dockit-bootstrap-context.sh")
 SHELL = os.environ.get("DOCKIT_TEST_SH") or shutil.which("sh")
 
 
@@ -28,6 +29,9 @@ class CheckoutStateTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
+        self.config = root / "config"
+        self.policy = self.config / "llm-dockit/init-policy"
+        self.policy.parent.mkdir(parents=True)
         self.remote = root / "remote.git"
         self.writer = root / "writer"
         self.reader = root / "reader"
@@ -46,12 +50,87 @@ class CheckoutStateTest(unittest.TestCase):
         for key, value in (("user.name", "DocKit Test"), ("user.email", "test@example.invalid")):
             git("config", key, value, cwd=self.reader)
 
-    def bootstrap(self, mode="--human"):
+    def bootstrap(self, mode="--human", **environment):
         result = subprocess.run(
             [SHELL, str(SCRIPT), mode, "--project", str(self.reader)],
-            text=True, capture_output=True, check=True
+            cwd=self.reader,
+            env={**os.environ, "XDG_CONFIG_HOME": str(self.config), **environment},
+            timeout=15, text=True, capture_output=True, check=True
         )
         return result.stdout
+
+    def diagnostic(self, body, **environment):
+        self.policy.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
+        self.policy.chmod(0o700)
+        begin = time.monotonic()
+        text = json.loads(self.bootstrap("--json", **environment))["hookSpecificOutput"]["additionalContext"]
+        self.assertLess(time.monotonic() - begin, 15)
+        self.assertIn("LLM_START_HERE.md", text)
+        self.assertIn("HANDOFF.md", text)
+        return text
+
+    def test_fast_success_and_rejection_without_timeout_binary(self):
+        # A Windows command named timeout must not be trusted as GNU timeout.
+        fake = self.config / "timeout"
+        fake.write_text("#!/bin/sh\nexit 127\n")
+        fake.chmod(0o700)
+        env = dict(PATH=str(self.config) + os.pathsep + os.environ["PATH"])
+        text = self.diagnostic(r"""printf '\033[33mOK\033[0m\r\n"\134foo"'""", **env)
+        self.assertIn(r'Host intake diagnosis (exit 0): OK "\foo"', text)
+        self.assertNotIn("\033", text)
+        text = self.diagnostic("echo incomplete; exit 3", **env)
+        self.assertIn("Host intake diagnosis (exit 3): incomplete", text)
+
+    def test_hanging_policy_and_pipe_holder_are_bounded(self):
+        for body in ("trap '' TERM; sleep 40", "sleep 40 & exit 0"):
+            with self.subTest(body=body):
+                text = self.diagnostic(body)
+                self.assertIn("Adoption unknown", text)
+                self.assertIn("--check-existing", text)
+                self.assertNotIn("Resolve missing adoption", text)
+
+    def test_noise_and_broken_policy_are_unknown(self):
+        text = self.diagnostic("while :; do printf '%0800d' 1; done")
+        self.assertIn("Adoption unknown", text)
+        self.policy.chmod(0o600)
+        self.assertIn("Adoption unknown", self.bootstrap())
+
+    def test_relative_host_path_does_not_run_a_checkout_policy(self):
+        for env in ({}, {"PATH": str(self.config) + os.pathsep + os.environ["PATH"]}):
+            if env:
+                fake = self.config / "python3"
+                fake.write_text("#!/bin/sh\nexit 127\n")
+                fake.chmod(0o700)
+            text = self.diagnostic("touch relative-execution", XDG_CONFIG_HOME="../config", **env)
+            self.assertIn("absolute trusted host", text)
+            self.assertFalse((self.reader / "relative-execution").exists())
+
+    def test_partial_coverage_and_shortened_diagnostic(self):
+        probe = self.reader / "scripts/dockit-leftovers.py"
+        probe.parent.mkdir()
+        probe.write_text("""print('{"project":"demo", "git_coverage":"unknown"}')\n""")
+        text = self.diagnostic("printf '%0900d' 1")
+        self.assertIn("BACKLOG incomplete", text)
+        self.assertIn("[truncated]", text)
+
+    def test_manual_return_without_interpreter(self):
+        fake = self.config / "python3"
+        fake.write_text("#!/bin/sh\nexit 127\n")
+        fake.chmod(0o700)
+        text = self.diagnostic("echo should-not-run", PATH=str(self.config) + os.pathsep + os.environ["PATH"])
+        self.assertIn("Adoption unknown", text)
+        self.assertIn("CHECKOUT STATE unavailable", text)
+        self.assertIn("--check-existing", text)
+        self.assertNotIn("should-not-run", text)
+
+    def test_backlog_keeps_drain_guidance(self):
+        probe = self.reader / "scripts/dockit-leftovers.py"
+        probe.parent.mkdir()
+        probe.write_text("""print('{"project":"demo", "git_coverage":"complete", "worktrees":2}')\n""")
+        text = self.diagnostic("echo OK")
+        self.assertIn("BACKLOG demo@", text)
+        self.assertIn("2 worktrees", text)
+        self.assertIn("task-workspace drain", text)
 
     def test_clean_behind_and_dirty_without_fetch_or_worktree_write(self):
         index = self.reader / ".git" / "index"

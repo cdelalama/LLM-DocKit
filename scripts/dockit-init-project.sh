@@ -115,6 +115,13 @@ fi
 # target write; generic DocKit does not classify projects or select a registry.
 # A present but broken/non-executable hook fails closed, including a broken link.
 INIT_POLICY="${XDG_CONFIG_HOME:-$HOME/.config}/llm-dockit/init-policy"
+case "$INIT_POLICY" in
+    /*) ;;
+    *)
+        echo "ERROR: host intake policy needs an absolute configuration path. Target was not created." >&2
+        exit 1
+        ;;
+esac
 if [ -e "$INIT_POLICY" ] || [ -L "$INIT_POLICY" ]; then
     if [ ! -f "$INIT_POLICY" ] || [ ! -x "$INIT_POLICY" ]; then
         echo "ERROR: configured host intake policy is unavailable: $INIT_POLICY" >&2
@@ -204,7 +211,7 @@ rm -f scripts/dockit-sync.sh
 rm -f scripts/dockit-sync-check.sh
 rm -f scripts/dockit-update-notice.py scripts/test-update-notice.py scripts/dockit-adoption.py scripts/test-adoption.py
 rm -f docs/llm/RESUME.md
-rm -f scripts/dockit-init-project.sh
+rm -f scripts/dockit-init-project.sh scripts/test-init-policy.py
 
 # Owner records are not portable templates. Only the new target is reset.
 rm -rf docs/llm/work
@@ -467,6 +474,9 @@ echo ""
 echo "Project ready: $TARGET_ABS"
 echo ""
 echo "Next steps:"
+echo "  Read docs/RESUMING_WORK.md before starting work."
+echo "  For DocKit adoption, finish the owner profile and review the central"
+echo "  HOW_TO_USE.md opt-in steps. This scaffold has no verified sync record."
 echo "  cd $TARGET_DIR"
 echo "  \$EDITOR docs/PROJECT_CONTEXT.md     # vision, objectives, stakeholders"
 echo "  \$EDITOR docs/llm/HANDOFF.md          # session focus"

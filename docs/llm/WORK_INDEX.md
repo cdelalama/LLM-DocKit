@@ -1,5 +1,6 @@
 # Parent-owned task workspaces
 
+- [standalone-resume-20261224](work/standalone-resume-20261224.json): closed; Verify bounded project onboarding and standalone validator packaging across real adopters.
 - [notice-budget-20261224](work/notice-budget-20261224.json): closed; Deliver update prompts within the installed session deadline and keep the fallback actionable.
 - [shared-resume-20261223](work/shared-resume-20261223.json): closed; Publish portable topic recovery, safe update prompts and verified adoption.
 - [toolkit-freshness-on-session-20261211](work/toolkit-freshness-on-session-20261211.json): closed; Replace periodic update discovery with a bounded session entry check

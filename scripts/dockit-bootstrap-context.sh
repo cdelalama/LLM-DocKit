@@ -1,7 +1,7 @@
 #!/bin/sh
 # dockit-bootstrap-context.sh -- Inject mandatory onboarding context at session start.
 #
-# Portable POSIX sh. Zero external dependencies.
+# Portable POSIX sh. Optional diagnostics use Python 3 on POSIX.
 # Designed as the SessionStart-side enforcement counterpart of
 # dockit-validate-session.sh (which guards the Stop side).
 #
@@ -45,7 +45,6 @@ set -e
 
 PROJECT_ROOT=""
 OUTPUT_MODE="json"
-QUIET=false
 
 # -- Parse arguments -------------------------------------------------------
 
@@ -53,7 +52,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --json)   OUTPUT_MODE="json"; shift ;;
         --human)  OUTPUT_MODE="human"; shift ;;
-        --quiet)  QUIET=true; shift ;;
+        --quiet)  shift ;; # Missing inputs are already quiet in both modes.
         --project)
             if [ -z "$2" ]; then
                 echo "ERROR: --project requires a path" >&2
@@ -351,119 +350,176 @@ Parent-owned work: read docs/llm/WORK_INDEX.md and the relevant docs/llm/work re
   - Use the installed task-workspace status command for live locations when available."
 fi
 
-# Backlog drain at session start (Home Infra residue protocol, Carlos 2026-11-28).
-# Orientation only: a bounded read-only count. Nothing here mutates, blocks or can abort
-# the hook: every step tolerates failure (set -e is active) and prints nothing when the
-# host cannot count (no working python3, old tools) so clean sessions see no noise.
-if [ -f "$PROJECT_ROOT/scripts/dockit-leftovers.py" ] && command -v timeout >/dev/null 2>&1         && python3 -I -c 'import json, socket' >/dev/null 2>&1; then
-    BACKLOG_JSON=$(timeout 5 python3 -I "$PROJECT_ROOT/scripts/dockit-leftovers.py" --project "$PROJECT_ROOT" --json 2>/dev/null | tail -n 1) || BACKLOG_JSON=""
-    BACKLOG_TEXT=$(printf '%s' "$BACKLOG_JSON" | python3 -I -c '
-import json, socket, sys
-raw = sys.stdin.read().strip()
-if not raw:
-    print("UNKNOWN"); sys.exit()
-try:
-    d = json.loads(raw)
-except ValueError:
-    sys.exit()  # unexpected output: say nothing rather than guess
-lines = []
-if d.get("git_coverage") == "complete":
-    w, lb, ob = d.get("worktrees", 0), d.get("local_branches", 0), d.get("origin_branches", 0)
-    if w or lb or ob:
-        lines.append("%d worktrees, %d local and %d origin merged branches: before other work run task-workspace drain --project . --dry-run, review it, then the same command with --plan DIGEST (at most 5 checkouts, about 30 s); retire-branches removes merged branches" % (w, lb, ob))
-if d.get("closed_unretired"):
-    lines.append("%d closed workspace(s) not retired: task-workspace retire --project . --task ID" % d["closed_unretired"])
-if d.get("legacy_closed"):
-    lines.append("%d legacy closed record(s): retired when drain removes their checkout (or retire --gone with a receipt)" % d["legacy_closed"])
-if d.get("current_checkout_closed"):
-    lines.append("this checkout is a closed task workspace: finish here, then retire it from the primary checkout after the session ends")
-if d.get("residue_files"):
-    lines.append("%d backup/temporary file(s) in the tree: see scripts/dockit-validate-session.sh --check workspace-leftovers" % d["residue_files"])
-if lines:
-    print("%s@%s" % (d.get("project", "?"), socket.gethostname()))
-    for line in lines:
-        print("  - " + line)
-' 2>/dev/null) || BACKLOG_TEXT=""
-    if [ "$BACKLOG_TEXT" = "UNKNOWN" ]; then
-        MESSAGE="$MESSAGE
-
-BACKLOG count did not finish in 5 s; run python3 scripts/dockit-leftovers.py --project . --json
-when convenient and drain what it reports (task-workspace drain, bounded)."
-    elif [ -n "$BACKLOG_TEXT" ]; then
-        MESSAGE="$MESSAGE
-
-BACKLOG $BACKLOG_TEXT
-  Never blocks; report what was retired and what remains. Where task-workspace is
-  not installed (Windows, other hosts) report the counts only. Unpublished, dirty,
-  active or custody-ambiguous checkouts are never touched."
-    fi
-fi
-
-# A trusted host-owned policy can also diagnose adoption of an existing checkout.
-# Its outcome is orientation, not runtime permission or a reason to stop legacy
-# services. Only the fixed host path is executed; never a path from project data.
+# Advisory probes share a deadline. Leave time in the 15 s client window for
+# the reading order, update instructions and JSON. No fetch, temporary files,
+# or reliance on a platform-specific "timeout" program. Only the fixed host
+# policy may diagnose intake. Never take the executable from project data.
 INTAKE_POLICY="${XDG_CONFIG_HOME:-$HOME/.config}/llm-dockit/init-policy"
-if [ -e "$INTAKE_POLICY" ] || [ -L "$INTAKE_POLICY" ]; then
-    INTAKE_STATUS=1
-    if [ -f "$INTAKE_POLICY" ] && [ -x "$INTAKE_POLICY" ]; then
-        INTAKE_RESULT=$("$INTAKE_POLICY" --check-existing --target-dir "$PROJECT_ROOT" 2>&1) && INTAKE_STATUS=0 || INTAKE_STATUS=$?
-    else
-        INTAKE_RESULT="Configured host intake policy is unavailable."
-    fi
-    MESSAGE="$MESSAGE
+if DIAGNOSTICS=$(python3 -I -B -S - "$PROJECT_ROOT" "$INTAKE_POLICY" 2>/dev/null <<'PY'
+import os
+import sys
+import time
 
-Host intake diagnosis (exit $INTAKE_STATUS): $INTAKE_RESULT
-Resolve missing adoption through the host owner's protocol before new runtime
-work. Legacy unresolved adoption is not authority to stop existing services or
-discard source work. This diagnosis is not runtime or consumer acceptance."
-fi
+deadline = time.monotonic() + 9
+if os.name != "posix":
+    sys.exit(1)  # process group cancellation is unavailable
 
-# A session opened in an old or edited checkout must not silently treat its
-# local HANDOFF as current. This uses only cached Git refs: fetching is the
-# agent's explicit next step, never a side effect of SessionStart.
-CHECKOUT_READY=0
-if command -v timeout >/dev/null 2>&1; then
-    CHECKOUT_STATUS=$(timeout 2 git --no-optional-locks -C "$PROJECT_ROOT" status --porcelain=v2 --branch --untracked-files=no 2>/dev/null) && CHECKOUT_READY=1 || CHECKOUT_READY=0
-fi
-if [ "$CHECKOUT_READY" -eq 1 ]; then
-    CHECKOUT_UPSTREAM="unconfigured-upstream"
-    CHECKOUT_BRANCH="unknown"
-    CHECKOUT_BEHIND="unknown"
-    CHECKOUT_AHEAD="unknown"
-    CHECKOUT_TRACKED="unchanged"
-    while IFS= read -r CHECKOUT_LINE; do
-        case "$CHECKOUT_LINE" in
-            '# branch.head '*) CHECKOUT_BRANCH=${CHECKOUT_LINE#\# branch.head } ;;
-            '# branch.upstream '*) CHECKOUT_UPSTREAM=${CHECKOUT_LINE#\# branch.upstream } ;;
-            '# branch.ab '*)
-                set -- ${CHECKOUT_LINE#\# branch.ab }
-                CHECKOUT_AHEAD=${1#+}
-                CHECKOUT_BEHIND=${2#-}
-                ;;
-            '1 '*|'2 '*|'u '*) CHECKOUT_TRACKED="modified" ;;
-        esac
-    done <<EOF
-$CHECKOUT_STATUS
-EOF
-    case "$CHECKOUT_BEHIND:$CHECKOUT_AHEAD" in
-        *[!0-9:]*|:*|*:|*:*:*) CHECKOUT_BEHIND="unknown"; CHECKOUT_AHEAD="unknown" ;;
-    esac
-    if [ "$CHECKOUT_TRACKED" != "unchanged" ] ||
-       { [ "$CHECKOUT_BEHIND" != "unknown" ] && [ "$CHECKOUT_BEHIND" -gt 0 ]; } ||
-       { [ "$CHECKOUT_AHEAD" != "unknown" ] && [ "$CHECKOUT_AHEAD" -gt 0 ]; } ||
-       [ "$CHECKOUT_BRANCH" = "(detached)" ] ||
-       [ "$CHECKOUT_UPSTREAM" = "unconfigured-upstream" ]; then
-        MESSAGE="$MESSAGE
+import json
+import re
+import select
+import signal
+import socket
+import subprocess
 
-CHECKOUT STATE (cached refs, no fetch): branch $CHECKOUT_BRANCH; $CHECKOUT_BEHIND behind and $CHECKOUT_AHEAD ahead of $CHECKOUT_UPSTREAM; tracked files $CHECKOUT_TRACKED.
-Fetch before a current-state answer and read the published branch. Preserve
+root, policy = sys.argv[1:]
+
+
+def probe(args, seconds, limit=131072, errors=subprocess.DEVNULL):
+    end = min(deadline, time.monotonic() + seconds)
+    if time.monotonic() >= end:
+        return None
+    try:
+        job = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                               stderr=errors, start_new_session=True)
+    except OSError:
+        return None
+    data = bytearray()
+    try:
+        # A child may exit while its descendants keep stdout open. Never
+        # wait for EOF past the deadline or reap the group leader too early.
+        while True:
+            left = end - time.monotonic()
+            if left <= 0 or not select.select([job.stdout], [], [], left)[0]:
+                return None
+            chunk = os.read(job.stdout.fileno(), 8192)
+            if not chunk:
+                status = job.wait(timeout=max(0, end - time.monotonic()))
+                return status, data.decode("utf-8", "replace")
+            data.extend(chunk)
+            if len(data) > limit:
+                return None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+    finally:
+        job.stdout.close()
+        if job.returncode is None:
+            try:
+                os.killpg(job.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                # Closing our pipe also bounds a child we cannot signal.
+                pass
+            try:
+                job.wait(timeout=0.15)
+            except subprocess.TimeoutExpired:
+                pass
+
+
+def clean(text):
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", str(text))
+    safe = " ".join("".join(c if c.isprintable() else " " for c in text).split())
+    return safe if len(safe) <= 768 else safe[:752] + " [truncated]"
+
+
+checkout = probe(["git", "--no-optional-locks", "-C", root, "status", "--porcelain=v2",
+                  "--branch", "--untracked-files=no"], 2)
+if not checkout or checkout[0]:
+    print("\nCHECKOUT STATE unavailable or over 2 s. Inspect Git and fetch before using local documents as current truth.")
+else:
+    rows = checkout[1].splitlines()
+    info = {k: v for k, _, v in (row[9:].partition(" ") for row in rows if row.startswith("# branch."))}
+    branch = clean(info.get("head", "unknown"))
+    upstream = clean(info.get("upstream", "unconfigured-upstream"))
+    match = re.fullmatch(r"\+([0-9]+) -([0-9]+)", info.get("ab", ""))
+    ahead, behind = match.groups() if match else ("unknown", "unknown")
+    dirty = any(row.startswith(("1 ", "2 ", "u ")) for row in rows)
+    if dirty or (ahead, behind) != ("0", "0") or branch == "(detached)" or "upstream" not in info:
+        print("\nCHECKOUT STATE (cached refs, no fetch): branch %s; %s behind and %s ahead of %s; tracked files %s."
+              % (branch, behind, ahead, upstream, "modified" if dirty else "unchanged"))
+        print("""Fetch before a current-state answer and read the published branch. Preserve
 local changes. A clean task workspace does not resolve an old or modified
-primary checkout: record its owner, finite review date and recovery route."
-    fi
+primary checkout: record its owner, finite review date and recovery route.""")
+
+
+if not os.path.isabs(policy):
+    print("\nHost intake diagnosis unavailable. Adoption unknown. Neither approval nor denial.")
+    print("Use an absolute trusted host configuration path and run the intake check before runtime work.")
+elif os.path.lexists(policy):
+    result = None
+    if os.path.isfile(policy) and os.access(policy, os.X_OK):
+        result = probe([policy, "--check-existing", "--target-dir", root], 4, 16384, subprocess.STDOUT)
+    if result is None or result[0] < 0:
+        print("""\nHost intake diagnosis unavailable or over budget. Adoption unknown. Neither approval nor denial.
+Before runtime work run the trusted host policy manually from the project root:
+  "${XDG_CONFIG_HOME:-$HOME/.config}/llm-dockit/init-policy" --check-existing --target-dir "$PWD" """.rstrip())
+    else:
+        print("\nHost intake diagnosis (exit %d): %s" % (result[0], clean(result[1])))
+        print("""Resolve missing adoption through the host owner's protocol before new runtime
+work. Legacy unresolved adoption is not authority to stop existing services or
+discard source work. This diagnosis is not runtime or consumer acceptance.""")
+
+
+def backlog(d):
+    lines = []
+    if d.get("git_coverage") == "complete":
+        w, lb, ob = d.get("worktrees", 0), d.get("local_branches", 0), d.get("origin_branches", 0)
+        if w or lb or ob:
+            lines.append("%d worktrees, %d local and %d origin merged branches: before other work run task-workspace drain --project . --dry-run, review it, then the same command with --plan DIGEST (at most 5 checkouts, about 30 s); retire-branches removes merged branches" % (w, lb, ob))
+    if d.get("closed_unretired"):
+        lines.append("%d closed workspace(s) not retired: task-workspace retire --project . --task ID" % d["closed_unretired"])
+    if d.get("legacy_closed"):
+        lines.append("%d legacy closed record(s): retired when drain removes their checkout (or retire --gone with a receipt)" % d["legacy_closed"])
+    if d.get("current_checkout_closed"):
+        lines.append("this checkout is a closed task workspace: finish here, then retire it from the primary checkout after the session ends")
+    if d.get("residue_files"):
+        lines.append("%d backup/temporary file(s) in the tree: see scripts/dockit-validate-session.sh --check workspace-leftovers" % d["residue_files"])
+    if lines:
+        print("\nBACKLOG %s@%s" % (clean(d.get("project", "?")), clean(socket.gethostname())))
+        for line in lines:
+            print("  - " + line)
+        print("""  Never blocks. Report retired and remaining work. Where task-workspace
+  is unavailable, report only counts. Preserve unpublished, dirty, active and
+  custody-ambiguous checkouts.""")
+
+
+counter = os.path.join(root, "scripts", "dockit-leftovers.py")
+if os.path.isfile(counter):
+    result = probe([sys.executable, "-I", "-B", counter, "--project", root, "--json"], 3)
+    try:
+        data = json.loads(result[1].splitlines()[-1]) if result else None
+        if not isinstance(data, dict) or "git_coverage" not in data:
+            raise ValueError()
+        backlog(data)
+        if data.get("git_coverage") != "complete" or data.get("coverage") == "partial":
+            print("\nBACKLOG incomplete. Check limits with python3 scripts/dockit-leftovers.py --project . --json.")
+    except (TypeError, ValueError, IndexError, RecursionError):
+        print("\nBACKLOG unknown. Run python3 scripts/dockit-leftovers.py --project . --json and review the counts.")
+PY
+); then
+    [ -z "$DIAGNOSTICS" ] || MESSAGE="$MESSAGE
+$DIAGNOSTICS"
 else
     MESSAGE="$MESSAGE
 
-CHECKOUT STATE unavailable or over 2 s: inspect Git and fetch before using local documents as current truth."
+CHECKOUT STATE unavailable. Inspect Git and fetch before using local documents as current truth."
+    case "$INTAKE_POLICY" in
+        /*)
+            if [ -e "$INTAKE_POLICY" ] || [ -L "$INTAKE_POLICY" ]; then
+                MESSAGE="$MESSAGE
+Host intake diagnosis unavailable. Adoption unknown. Neither approval nor denial.
+Before runtime work run the trusted host policy manually from the project root:
+  \"\${XDG_CONFIG_HOME:-\$HOME/.config}/llm-dockit/init-policy\" --check-existing --target-dir \"\$PWD\""
+            fi
+            ;;
+        *)
+            MESSAGE="$MESSAGE
+Host intake diagnosis unavailable. Adoption unknown. Neither approval nor denial.
+Use an absolute trusted host configuration path and run the intake check before runtime work."
+            ;;
+    esac
+    if [ -f "$PROJECT_ROOT/scripts/dockit-leftovers.py" ]; then
+        MESSAGE="$MESSAGE
+BACKLOG unknown. Run python3 scripts/dockit-leftovers.py --project . --json and review the counts."
+    fi
 fi
 
 # -- Emit ------------------------------------------------------------------
@@ -473,16 +529,20 @@ case "$OUTPUT_MODE" in
         printf '%s\n' "$MESSAGE"
         ;;
     json)
-        # JSON-escape the message: backslashes, double quotes, then newlines.
-        # awk is POSIX and handles this safely without shell quoting hazards.
-        ESCAPED=$(printf '%s' "$MESSAGE" | awk '
-            BEGIN { ORS = "" }
+        # Avoid awk replacement-string backslash differences. Encode all
+        # control bytes, including CR in project text, without requiring Python.
+        ESCAPED=$(printf '%s' "$MESSAGE" | LC_ALL=C awk '
+            BEGIN {
+                for (i = 1; i < 32; ++i) esc[sprintf("%c", i)] = sprintf("\\u%04x", i)
+                esc["\\"] = "\\\\"
+                esc["\""] = "\\\""
+            }
             {
-                gsub(/\\/, "\\\\")
-                gsub(/"/, "\\\"")
-                gsub(/\t/, "\\t")
                 if (NR > 1) printf "\\n"
-                printf "%s", $0
+                for (i = 1; i <= length($0); ++i) {
+                    c = substr($0, i, 1)
+                    printf "%s", (c in esc ? esc[c] : c)
+                }
             }
         ')
         printf '{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"%s"}}\n' "$ESCAPED"

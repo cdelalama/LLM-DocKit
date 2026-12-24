@@ -17,6 +17,11 @@ SYNC_TOOL="$PROJECT_ROOT/scripts/dockit-sync.sh"
 TRACE_STATUS="$PROJECT_ROOT/scripts/dockit-trace-status.sh"
 CODEX_INSTALLER="$PROJECT_ROOT/scripts/dockit-install-codex-hook.sh"
 
+if [ "${DOCKIT_REQUIRE_SYNC:-0}" = 1 ] && { [ ! -f "$SYNC_TOOL" ] || [ ! -x "$SYNC_TOOL" ]; }; then
+    echo "FAIL: central validation requires an executable scripts/dockit-sync.sh" >&2
+    exit 1
+fi
+
 TMP_ROOT=${TMPDIR:-/tmp}/dockit-validator-smoke.$$
 OUT="$TMP_ROOT/out.txt"
 TODAY=$(date +%Y-%m-%d)
@@ -1154,22 +1159,34 @@ else
     note_fail "gated HANDOFF refuses malformed marker before any version writes"
 fi
 
-NORMALIZE_REPO="$TMP_ROOT/normalize-copy"
-mkdir -p "$NORMALIZE_REPO/scripts" "$NORMALIZE_REPO/docs/integrations"
-printf '0.1.0\n' > "$NORMALIZE_REPO/VERSION"
-cp "$PROJECT_ROOT/scripts/test-validator.sh" "$NORMALIZE_REPO/scripts/test-validator.sh"
-printf '<!-- doc-version: 4.29.1 -->\n# Copied guide\n' \
-    > "$NORMALIZE_REPO/docs/integrations/CODEX.md"
-sed -n '/^normalize_project_doc_version() {/,/^}/p' "$SYNC_TOOL" \
-    > "$TMP_ROOT/normalize-function.sh"
-. "$TMP_ROOT/normalize-function.sh"
-normalize_project_doc_version "$NORMALIZE_REPO" scripts/test-validator.sh
-normalize_project_doc_version "$NORMALIZE_REPO" docs/integrations/CODEX.md
-if cmp -s "$PROJECT_ROOT/scripts/test-validator.sh" "$NORMALIZE_REPO/scripts/test-validator.sh" \
-    && grep -q '<!-- doc-version: 0.1.0 -->' "$NORMALIZE_REPO/docs/integrations/CODEX.md"; then
-    note_pass "sync preserves copied script fixtures and normalizes copied Markdown"
+# Only the central checkout ships the sync tool. A standalone adopter can
+# also supply a non-executable normalization fixture for this specific test.
+if [ -f "$SYNC_TOOL" ]; then
+    NORMALIZE_REPO="$TMP_ROOT/normalize-copy"
+    mkdir -p "$NORMALIZE_REPO/scripts" "$NORMALIZE_REPO/docs/integrations"
+    printf '0.1.0\n' > "$NORMALIZE_REPO/VERSION"
+    cp "$PROJECT_ROOT/scripts/test-validator.sh" "$NORMALIZE_REPO/scripts/test-validator.sh"
+    printf '<!-- doc-version: 4.29.1 -->\n# Copied guide\n' \
+        > "$NORMALIZE_REPO/docs/integrations/CODEX.md"
+    sed -n '/^normalize_project_doc_version() {/,/^}/p' "$SYNC_TOOL" \
+        > "$TMP_ROOT/normalize-function.sh"
+    if [ ! -s "$TMP_ROOT/normalize-function.sh" ]; then
+        echo "FAIL: sync tool has no normalization function" >&2
+        exit 1
+    fi
+    . "$TMP_ROOT/normalize-function.sh"
+    normalize_project_doc_version "$NORMALIZE_REPO" scripts/test-validator.sh
+    normalize_project_doc_version "$NORMALIZE_REPO" docs/integrations/CODEX.md
+    if cmp -s "$PROJECT_ROOT/scripts/test-validator.sh" "$NORMALIZE_REPO/scripts/test-validator.sh" \
+        && grep -q '<!-- doc-version: 0.1.0 -->' "$NORMALIZE_REPO/docs/integrations/CODEX.md"; then
+        note_pass "sync preserves copied script fixtures and normalizes copied Markdown"
+    else
+        note_fail "sync preserves copied script fixtures and normalizes copied Markdown"
+    fi
+elif [ -e "$SYNC_TOOL" ] || [ -L "$SYNC_TOOL" ]; then
+    note_fail "invalid sync tool path"
 else
-    note_fail "sync preserves copied script fixtures and normalizes copied Markdown"
+    echo "SKIP: central normalization test (standalone copy)"
 fi
 
 trace_package_renders() (
@@ -1187,7 +1204,7 @@ trace_package_renders() (
 )
 
 if [ ! -x "$SYNC_TOOL" ]; then
-    note_pass "dockit-sync missing-section smoke skipped when sync tool is absent"
+    echo "SKIP: central sync tests (executable unavailable)"
 else
     SYNC_FOOTER_REPO="$TMP_ROOT/sync-footer"
     init_sync_section_repo "$SYNC_FOOTER_REPO" "with-footer"
@@ -1283,7 +1300,7 @@ else
     sync_case() { if eval "$2"; then note_pass "$1"; else cat "$OUT.first" "$OUT" >"$OUT.tmp" 2>/dev/null; mv "$OUT.tmp" "$OUT"; note_fail "$1"; fi; }
     SYNC_CR=$(printf '\r')
     SYNC_HEADING='## Critical Rules (Non-Negotiable)'
-    SYNC_FALLBACK='using the footer placement instead'
+    sync_reports_fallback() { grep -qF 'using the footer placement instead' "$OUT.first"; }
 
     sync_fixture sync-anchor-lf '\n' '# Guide' '' "$SYNC_HEADING" '' '### Language Policy' '- Local rule.' ''
     sync_case "dockit-sync inserts a heading-anchored section under its heading, once after two LF syncs" \
@@ -1322,23 +1339,23 @@ else
 
     sync_fixture sync-anchor-fence '\n' '# Guide' '' '```markdown' "$SYNC_HEADING" '```' '' 'Local prose.' ''
     sync_case "dockit-sync does not anchor on a heading inside a code block and says so" \
-        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" after && grep -qF "$SYNC_FALLBACK" "$OUT.first"'
+        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" after && sync_reports_fallback'
 
     sync_fixture sync-anchor-managed '\n' '# Guide' '' '<!-- DOCKIT-TEMPLATE:START checklist -->' "$SYNC_HEADING" \
         '<!-- DOCKIT-TEMPLATE:END checklist -->' ''
     sync_case "dockit-sync does not anchor on a heading inside another managed section and says so" \
-        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "<!-- DOCKIT-TEMPLATE:START checklist -->" past-checklist && grep -qF "$SYNC_FALLBACK" "$OUT.first"'
+        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "<!-- DOCKIT-TEMPLATE:START checklist -->" past-checklist && sync_reports_fallback'
 
     sync_fixture sync-anchor-twice '\n' '# Guide' '' "$SYNC_HEADING" '' "$SYNC_HEADING" ''
     sync_case "dockit-sync does not anchor on a heading that occurs twice and says so" \
-        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" after && grep -qF "$SYNC_FALLBACK" "$OUT.first"'
+        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" after && sync_reports_fallback'
 
     # Doubt about what precedes the heading keeps the footer placement.
     sync_fallback_case() {
         _sfc_name="$1"; _sfc_repo="$2"; shift 2
         sync_fixture "$_sfc_repo" '\n' "$@"
         sync_case "dockit-sync keeps the footer placement: $_sfc_name" \
-            'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" after && grep -qF "$SYNC_FALLBACK" "$OUT.first"'
+            'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" after && sync_reports_fallback'
     }
     sync_fallback_case "inline triple backticks before a fenced example" sync-anchor-inline \
         '# Guide' '' '``` inline code ```' '' '```' "$SYNC_HEADING" '```' ''
@@ -1367,7 +1384,7 @@ else
     sync_fixture sync-anchor-paired '\n' '<!-- doc-version: 1.0.0 -->' '# Guide' '' '```sh' 'echo one' '```' '' '~~~' 'two' '~~~' '' \
         "$SYNC_HEADING" '' '### Language Policy' ''
     sync_case "dockit-sync still anchors after closed fences and a closed comment" \
-        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" under && ! grep -qF "$SYNC_FALLBACK" "$OUT.first"'
+        'sync_twice "$_sf_repo" && sync_rule_once "$_sf_repo" "$SYNC_HEADING" under && ! sync_reports_fallback'
 
     sync_fixture sync-lf-present '\n' '# placeholder'
     cp "$SYNC_LF_RESULT" "$_sf_repo/LLM_START_HERE.md"
@@ -2186,7 +2203,8 @@ WL_LEDGER="$TMP_ROOT/fake-task-workspace"
 printf '#!/bin/sh\nprintf "%%s" "$WL_LEDGER_JSON"\n' > "$WL_LEDGER"; chmod +x "$WL_LEDGER"
 DOCKIT_TASK_WORKSPACE="$WL_LEDGER"; export DOCKIT_TASK_WORKSPACE
 DOCKIT_WORKSPACE_POLICY="$TMP_ROOT/no-policy.json"; export DOCKIT_WORKSPACE_POLICY
-WL_LEDGER_JSON='{"items":{}}'; export WL_LEDGER_JSON
+export WL_LEDGER_JSON
+WL_LEDGER_JSON='{"items":{}}'
 wl_status() { "$VALIDATOR" --project "${2:-$WL_REPO}" --json --check workspace-leftovers > "$OUT" 2>&1 || true; grep -q "\"status\":\"$1\"" "$OUT"; }
 wl_expect() { if wl_status "$2" "${3:-}"; then note_pass "$1"; else note_fail "$1"; fi; }
 wl_expect "workspace-leftovers passes without leftovers" PASS

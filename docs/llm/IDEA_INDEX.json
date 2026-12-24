@@ -885,6 +885,13 @@
         "REF-D-043-RESUME"
       ],
       "no_ideas_reason": null
+    },
+    {
+      "task": "docs/llm/work/standalone-resume-20261224.json",
+      "ideas": [
+        "REF-D-043-RESUME"
+      ],
+      "no_ideas_reason": null
     }
   ]
 }

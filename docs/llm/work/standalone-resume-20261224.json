@@ -1,0 +1,10 @@
+{
+  "artifacts": [],
+  "branch": "",
+  "id": "standalone-resume-20261224",
+  "next_step": "Verify delivery against each reviewed adopter and retire this integrated checkout after publication.",
+  "project": "LLM-DocKit",
+  "purpose": "Verify bounded project onboarding and standalone validator packaging across real adopters.",
+  "schema": 1,
+  "state": "closed"
+}

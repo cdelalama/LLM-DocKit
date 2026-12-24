@@ -15,8 +15,10 @@ def clone_candidate(source):
     subprocess.run(['git', 'clone', '--quiet', '--no-hardlinks', str(INIT.parent.parent), str(source)], check=True)
     for name in ['dockit-init-project.sh', 'dockit-ideas.py']:
         shutil.copyfile(INIT.with_name(name), source / 'scripts' / name)
+    workflow = '.github/workflows/doc-validation.yml'
+    shutil.copyfile(INIT.parent.parent / workflow, source / workflow)
     git = ['git', '-C', str(source)]
-    subprocess.run([*git, 'add', 'scripts'], check=True)
+    subprocess.run([*git, 'add', 'scripts', workflow], check=True)
     staged = subprocess.run([*git, 'diff', '--cached', '--quiet'])
     if staged.returncode == 1:
         subprocess.run([*git, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
@@ -32,6 +34,12 @@ class InitPolicyTests(unittest.TestCase):
             clone_candidate(source)
             result = subprocess.run(['sh', str(INIT), 'new-project', '--source', str(source), '--target-dir', str(target)], env=dict(os.environ, XDG_CONFIG_HOME=str(root/'no-host-policy')), capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse((target/'scripts/dockit-sync.sh').exists())
+            workflow = (target/'.github/workflows/doc-validation.yml').read_text()
+            self.assertIn("DOCKIT_REQUIRE_SYNC: ${{ github.repository == 'cdelalama/LLM-DocKit' && '1' || '0' }}", workflow)
+            self.assertIn("run: scripts/test-validator.sh", workflow)
+            self.assertIn("if: github.repository == 'cdelalama/LLM-DocKit'", workflow)
+            self.assertFalse((target/'scripts/test-init-policy.py').exists())
             data = json.loads((target/'docs/llm/IDEA_INDEX.json').read_text())
             self.assertEqual(data['project'], 'new-project')
             for name in ['entries', 'batches', 'registers', 'task_reconciliations']: self.assertEqual(data[name], [])
@@ -44,6 +52,17 @@ class InitPolicyTests(unittest.TestCase):
             revision = subprocess.check_output(['git','-C',str(target),'rev-parse','HEAD'], text=True).strip()
             checked = subprocess.run(['python3',str(target/'scripts/dockit-ideas.py'),'--project',str(target),'--baseline',revision],capture_output=True,text=True)
             self.assertEqual(checked.returncode,0,checked.stdout+checked.stderr)
+
+    def test_relative_policy_refused_before_any_new_scaffold(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            target = root / 'not-created'
+            result = subprocess.run(['sh', str(INIT.absolute()), 'example', '--target-dir', str(target)],
+                                    cwd=root, env=dict(os.environ, XDG_CONFIG_HOME='project'),
+                                    capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('absolute configuration path', result.stderr)
+            self.assertFalse(target.exists())
 
     def test_linked_worktree_and_nested_copy(self):
         with tempfile.TemporaryDirectory() as temp:

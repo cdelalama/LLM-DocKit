@@ -1,3 +1,31 @@
+## 2026-12-24 - DocKit 4.34.4 project startup and standalone validation
+
+Codex authored the changes. Independent `claude-opus-5-6` at high
+effort reviewed source, operator guidance and supplied results. R62
+advised on timing and packaging. R63 flagged the workflow inherited by
+new projects. A real scaffold fixture confirmed the issue. Central CI
+keeps the executable requirement. New projects retain standalone
+validation without the central initializer tests. R64 returned
+SOURCE_GO and COMMON_GO for `9985418ba0312b1a859aafab6672b65895bd3f5e` before this receipt.
+
+- Strict capture R63 `44a0abe808a2f3edfe07ae608d0d2b2ba74bb730ecab9f8c6281c36277eccdaf`
+- Strict capture R64 `f824daaa4bacb05d09d694cc2ed01f0fce301c457a55d7035fcce75529a7c4a1`
+- Owner candidate `61bd2e3979e7b4efff726e27086f2b805c372feb280dcc7eba92872db4be2cda`
+
+The author ran the 161 central validator checks and the scaffold
+exercise from this exact tree in a clean fixture. The portable record
+identified that fixture commit. The same validator reported 105 passes
+standalone and 106 with a non-executable normalizer. These totals include
+legacy scaffold skips. Central-only sync tests report SKIP separately.
+Missing, non-executable and empty negative fixtures failed as intended.
+
+Ten checkout tests passed, including two added after the eight noted
+in the handoff. The initializer now refuses relative host configuration
+paths before writing. Its five tests, recovery, adoption, ShellCheck,
+Stop and notice checks passed. Slow Stop workers required a repeat
+at the same deadline. A slow probe leaves a manual check. Client
+activation, individual upgrades and runtime remain separate.
+
 ## 2026-12-24 - DocKit 4.34.3 session timing
 
 Independent `claude-opus-5-6` at high effort reviewed this Codex source,

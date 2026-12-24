@@ -27,6 +27,9 @@ jobs:
           if [ -f scripts/test-adoption.py ]; then python3 scripts/test-adoption.py; fi
           if [ -f scripts/test-update-notice.py ]; then python3 scripts/test-update-notice.py; fi
       - name: Validator regression tests
+        # The initializer copies this workflow but removes the central sync tool.
+        env:
+          DOCKIT_REQUIRE_SYNC: ${{ github.repository == 'cdelalama/LLM-DocKit' && '1' || '0' }}
         run: scripts/test-validator.sh
       - name: Stop process lifecycle regressions
         run: python3 -B scripts/test-stop-lifecycle.py
@@ -49,4 +52,5 @@ jobs:
         run: sh scripts/test-dossier-discovery.sh
 
       - name: Host intake policy regressions
+        if: github.repository == 'cdelalama/LLM-DocKit'
         run: python3 scripts/test-init-policy.py

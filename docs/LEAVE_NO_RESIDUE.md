@@ -133,15 +133,16 @@ Prose does not enforce itself. What exists:
         - fixtures/legacy.orig   # parser input fixture; owner: project
 
 - Session-start backlog (4.28.0, Carlos 2026-11-28: "when we start a project, it
-  must read that and take care of it at that moment"). The SessionStart hook runs
-  `dockit-leftovers.py --json` within 5 s and, only when something is there, prints a
+  must read that and take care of it at that moment"). Since 4.34.4, SessionStart
+  gives `dockit-leftovers.py --json` up to three seconds within the shared
+  nine-second diagnostic budget. For a known nonempty result it prints a
   `BACKLOG <project>@<host>` block: merged worktrees and branches (drain a bounded
   batch first with ForgeOS `task-workspace drain --dry-run`, then `--plan DIGEST`, at
   most 5 checkouts, about 30 s), closed unretired workspaces, legacy closed records,
   backup/temporary files, and a current checkout that is itself a closed workspace.
-  Orientation only: it never mutates, never blocks, prints nothing on a clean project
-  or when the host cannot count, and the backlog of 300+ legacy worktrees drains a few
-  per session during normal work.
+  The count is advisory and read-only. A clean project needs no reminder.
+  When the bundled count cannot finish, follow the manual count instruction
+  before treating that backlog as clear. Keep the bounded drain per session.
 - `runtime-lifecycle` (`scripts/dockit-runtime.py`): declared per-run receipts;
   `--strict` at runtime closeout. It does not contact hosts.
 - Counting residue on hosts, alerting and refusing new disposable creation over
