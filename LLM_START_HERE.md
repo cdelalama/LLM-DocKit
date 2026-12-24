@@ -12,7 +12,7 @@ Existing roadmap, client qualification, Windows path review, DF-058 and
 recovery obligations retain their owners. See `docs/llm/HANDOFF.md` and
 `docs/archive/ONBOARDING_OWNER_STATUS_BEFORE_2026-11-26.md` for prior work.
 
-<!-- doc-version: 4.34.2 -->
+<!-- doc-version: 4.34.3 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 

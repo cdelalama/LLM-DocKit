@@ -1,3 +1,44 @@
+<!-- doc-version: 4.34.3 -->
+# LLM-DocKit handoff
+
+<!-- DOCKIT-STATE:START -->
+## Current Status
+
+- Last Updated: 2026-12-24. See D-043 in `docs/llm/DECISIONS.md` for
+  project recovery, supervised upgrades and the decision before continuing.
+- The 4.34.3 session check is time-limited. If unverified, use the
+  longer check in `docs/RESUMING_WORK.md` before offering an upgrade.
+- Current source version: 4.34.3
+- Preserve the D-042 independent review requirement and existing client,
+  Windows, DF-058, roadmap and recovery work. No unattended fleet update.
+
+## Open work - next concrete step
+
+Use `docs/RESUMING_WORK.md` and `scripts/dockit-adoption.py` to verify each
+authorized adopter on its published branch. Inspect owner exceptions and test
+a previous topic without the prior chat. Check local checkout and trusted
+startup delivery separately. See `docs/llm/RESUME.md` for topic routes.
+
+## Do Not Touch
+
+Keep historical evidence, registered work, project-specific hooks and local
+edits. Leave installed trust, permissions, runtime and backups under their
+existing authority. No global document cap.
+
+## Trace Anchor
+
+- Role: executor
+- Date: 2026-12-24
+- Subject: `ae94cb3` fix: deliver supervised DocKit checks within session timeouts
+- Commit time: 2026-12-24 00:30:30 UTC
+- Repo state: six of forty DEV session checks exceeded five seconds under load.
+- Validation: 20 prototype startup and resume checks within deadline.
+- Next gate: confirm published contents and entry behavior in each adopter.
+- Dossier: local refresh due after publication. Shared delivery remains paused.
+
+<!-- DOCKIT-STATE:END -->
+
+<!-- DOCKIT-STATE:HISTORY -->
 <!-- doc-version: 4.34.2 -->
 # LLM-DocKit handoff
 

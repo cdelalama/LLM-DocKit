@@ -22,8 +22,9 @@ worded as "may be newer" (the session's loaded version is unknown); afterwards
 a missing baseline is recorded silently.
 
 At project session start or resume, the hook compares local commits with the
-published main refs of the two approved toolkit repositories. It does not
-fetch or install anything. Prompt hooks use cached local state. The explicit
+published main refs of the two approved toolkit repositories. On DEV,
+the trusted GitHub CLI can resolve both in one fixed read. Other hosts
+and manual checks keep the Git route. No fetch or installation. Prompt hooks use cached local state. The explicit
 refresh-sources command fetches updates and can fast-forward clean central
 checkouts with --apply. Project templates and installed ForgeOS helpers retain
 their separate adoption and activation checks.
@@ -44,7 +45,6 @@ cannot and does not bypass that review.
 
 from __future__ import annotations
 
-import argparse
 import fcntl
 import hashlib
 import json
@@ -56,11 +56,11 @@ import signal
 import subprocess
 import sys
 import time
-import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
 
+_IMPORT_TIME = time.monotonic()
 SCRIPT = Path(__file__).resolve()
 DOCKIT_ROOT = SCRIPT.parent.parent
 DAY = 24 * 3600
@@ -92,7 +92,7 @@ def state_dir() -> Path:
 # Neither client waits beyond five seconds. The hook process handles one
 # event. Its wall budget includes root discovery, remote reads and state.
 HOOK_DEADLINE: float | None = None
-HOOK_BUDGET = 3.45
+HOOK_BUDGET = 3.4
 
 
 def remaining(seconds: float) -> float:
@@ -105,11 +105,11 @@ def remaining(seconds: float) -> float:
 
 
 def read_command(command: list[str], seconds: float, env: dict | None = None,
-                 *, codes: tuple[int, ...] = (0,)) -> bytes:
+                 *, codes: tuple[int, ...] = (0,), cwd: Path | None = None) -> bytes:
     """Bound a read and its private group, including Git transport helpers."""
     wait = remaining(seconds)
     with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                          env=env, start_new_session=True) as child:
+                          env=env, start_new_session=True, cwd=cwd, stdin=subprocess.DEVNULL) as child:
         try:
             out, _ = child.communicate(timeout=remaining(wait))
         except (subprocess.TimeoutExpired, TimeoutError):
@@ -310,12 +310,30 @@ def checkout_version(root: Path) -> tuple[str, str]:
         return template_version(root), "local state only"
     try:
         # Only the trusted central checker may read an untrusted adopter.
-        command = [sys.executable, "-I", str(SCRIPT.with_name("dockit-adoption.py")),
+        checker = SCRIPT.with_name("dockit-adoption.py")
+        if HOOK_DEADLINE is not None and record.stat().st_size <= 65536:
+            # A different version only requires a valid record. Load the
+            # trusted checker, never a project module. Leave no bytecode.
+            import importlib.util
+            if checker.is_symlink() or not checker.is_file():
+                raise ValueError("central checker is unavailable")
+            spec = importlib.util.spec_from_file_location("dockit_adoption", checker)
+            if spec is None or spec.loader is None:
+                raise ValueError("central checker cannot be loaded")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            receipt = module.stamp(root)
+            current = central_version()
+            if module.VERSION.fullmatch(current) and current != receipt["version"]:
+                old = receipt["version"]
+                behind = tuple(map(int, old.split("."))) < tuple(map(int, current.split(".")))
+                return old, "behind" if behind else "ahead"
+        command = [sys.executable, "-I", "-S", str(checker),
                    "--project", str(root)]
         data = json.loads(read_command(command, 2.3 if HOOK_DEADLINE is not None else 12, codes=(0, 3)))
         if data.get("central") == central_version():
             return data["adopted"], data["status"]
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+    except (OSError, ValueError, KeyError, ImportError, RecursionError, subprocess.SubprocessError):
         pass
     return "", "unverified"
 
@@ -418,14 +436,78 @@ def require_approved_origin(root: Path, origin: str, timeout: float = 3) -> None
         raise ValueError("origin differs from the approved toolkit repository")
 
 
-def compare_published_toolkit(spec: tuple[str, Path, str]) -> tuple[str, int]:
+GITHUB_MAINS = """query {
+  dockit: repository(owner:"cdelalama", name:"LLM-DocKit") {
+    nameWithOwner ref(qualifiedName:"refs/heads/main") { name prefix target { __typename oid } }
+  }
+  forgeos: repository(owner:"cdelalama", name:"forgeos") {
+    nameWithOwner ref(qualifiedName:"refs/heads/main") { name prefix target { __typename oid } }
+  }
+}"""
+
+
+def github_heads() -> dict[str, str]:
+    """One bounded read for the two fixed DEV sources. No project data is sent."""
+    env = {k: v for k, v in os.environ.items()
+           if not k.upper().startswith(("GH_", "GIT_", "GITHUB_"))}
+    env.update(GH_PROMPT_DISABLED="1", GH_NO_UPDATE_NOTIFIER="1",
+               GH_NO_EXTENSION_UPDATE_NOTIFIER="1", GIT_TERMINAL_PROMPT="0")
+    result = {}
+    try:
+        raw = read_command(["/usr/bin/gh", "api", "--hostname", "github.com", "graphql",
+                            "-f", "query=" + GITHUB_MAINS], 2.6, env, codes=(0, 1), cwd=DOCKIT_ROOT)
+        response = json.loads(raw)
+        errors = response.get("errors", [])
+        if not isinstance(errors, list):
+            return {}
+        for alias, label in (("dockit", "LLM-DocKit"), ("forgeos", "ForgeOS")):
+            name = "cdelalama/" + ("LLM-DocKit" if alias == "dockit" else "forgeos")
+            other = "forgeos" if alias == "dockit" else "dockit"
+            if any(not isinstance(e, dict) or not isinstance(e.get("path"), list)
+                   or e["path"][:1] != [other] for e in errors):
+                continue
+            try:
+                repo = response["data"][alias]
+                ref = repo["ref"]
+                oid = ref["target"]["oid"]
+                if (repo["nameWithOwner"] == name and ref["name"] == "main"
+                        and ref["prefix"] == "refs/heads/" and ref["target"]["__typename"] == "Commit"
+                        and re.fullmatch(r"[a-f0-9]{40}", oid)):
+                    result[label] = oid
+            except (KeyError, TypeError):
+                continue
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        return {}
+    return result
+
+
+def shared_read(specs, pool):
+    """Use only the system CLI alongside the known DEV Git route."""
+    if (HOOK_DEADLINE is None or DOCKIT_ROOT != Path.home() / "src/LLM-DocKit"
+            or read_git() != "/usr/bin/git" or shutil.which("gh") != "/usr/bin/gh"
+            or Path("/usr/bin/gh").resolve() != Path("/usr/bin/gh")
+            or [spec[2] for spec in specs] != ["https://github.com/cdelalama/LLM-DocKit.git",
+                                             "https://github.com/cdelalama/forgeos.git"]):
+        return None
+    local = [pool.submit(require_approved_origin, root, origin) for _, root, origin in specs]
+    if any(job.exception() for job in local):
+        # The other origin may still be verifiable independently.
+        return None
+    return pool.submit(github_heads)
+
+
+def compare_published_toolkit(spec: tuple[str, Path, str], shared=None) -> tuple[str, int]:
     label, root, origin = spec
     try:
-        require_approved_origin(root, origin)
+        if shared is None:
+            require_approved_origin(root, origin)
         head = git_output(root, "rev-parse", "HEAD").decode().strip()
-        response = git_output(root, "ls-remote", "--exit-code", "origin", "refs/heads/main",
-                              timeout=2.65 if HOOK_DEADLINE is not None else 15).decode().strip()
-        published, ref = response.split("\t")
+        if shared is None:
+            response = git_output(root, "ls-remote", "--exit-code", "origin", "refs/heads/main",
+                                  timeout=2.65 if HOOK_DEADLINE is not None else 15).decode().strip()
+            published, ref = response.split("\t")
+        else:
+            published, ref = shared.result().get(label, ""), "refs/heads/main"
         if ref != "refs/heads/main" or not all(re.fullmatch(r"[a-f0-9]{40}", oid)
                                               for oid in (head, published)):
             raise ValueError("invalid publication response")
@@ -447,9 +529,11 @@ def check_published_toolkits(quiet: bool = False, project: Path | None = None) -
     active = (project is not None and project != DOCKIT_ROOT
               and (project / ".dockit-enabled").is_file())
     version = central_version()
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        specs = toolkits()
         adoption = pool.submit(checkout_version, project) if active else None
-        jobs = [pool.submit(compare_published_toolkit, spec) for spec in toolkits()]
+        shared = shared_read(specs, pool)
+        jobs = [pool.submit(compare_published_toolkit, spec, shared) for spec in specs]
         # A slow ForgeOS response must not delay the DocKit choice.
         central = jobs[0].result()
         verified = central[1] == 0 and bool(version) and central_version() == version
@@ -810,6 +894,7 @@ def toml_chunks(lines: list[str]) -> list[list[str]]:
 
 
 def is_owned_handler(chunk: list[str]) -> bool:
+    import tomllib
     if not chunk or header_of(chunk[0]) not in {f"[[hooks.{k}.hooks]]" for _, k in EVENTS}:
         return False
     try:
@@ -878,6 +963,7 @@ def drop_inline_empty_events(text: str) -> str:
 
 
 def edit_codex(path: Path, install: bool) -> str:
+    import tomllib
     target = target_of(path)
     if not target.exists() and not install:
         return f"absent, skipped: {path}"
@@ -915,7 +1001,34 @@ def record_install() -> None:
             st.save()
 
 
+def process_start() -> float:
+    try:
+        # Field 22, counted after the last ')' in comm. Linux start ticks
+        # and CLOCK_BOOTTIME share the same epoch including suspend time.
+        record = Path("/proc/self/stat").read_bytes()
+        ticks = int(record.rsplit(b") ", 1)[1].split()[19])
+        age = time.clock_gettime(time.CLOCK_BOOTTIME) - ticks / os.sysconf("SC_CLK_TCK")
+        return min(_IMPORT_TIME, time.monotonic() - max(age, 0.0))
+    except (AttributeError, OSError, ValueError, IndexError, ZeroDivisionError):
+        return _IMPORT_TIME
+
+
+def hook_entry(event: str, started: float) -> int:
+    global HOOK_DEADLINE
+    HOOK_DEADLINE = started + HOOK_BUDGET
+    try:
+        return run_hook(event)
+    except Exception:  # an advisory cannot block a client or leak transport errors
+        return 0
+    finally:
+        HOOK_DEADLINE = None
+
+
 def main(argv: list[str]) -> int:
+    if len(argv) == 3 and argv[:2] == ["hook", "--event"] and argv[2] in ("start", "prompt"):
+        return hook_entry(argv[2], process_start() if __name__ == "__main__" else time.monotonic())
+    import argparse
+    import tomllib
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     hook = sub.add_parser("hook")
@@ -937,14 +1050,7 @@ def main(argv: list[str]) -> int:
         p.add_argument("--codex-config", action="append", default=[], type=Path)
     args = parser.parse_args(argv)
     if args.cmd == "hook":
-        global HOOK_DEADLINE
-        HOOK_DEADLINE = time.monotonic() + HOOK_BUDGET
-        try:
-            return run_hook(args.event)
-        except Exception:  # an advisory cannot block a client or leak transport errors
-            return 0
-        finally:
-            HOOK_DEADLINE = None
+        return hook_entry(args.event, process_start() if __name__ == "__main__" else time.monotonic())
     if args.cmd == "defer":
         try:
             defer(args.project, args.version)
@@ -980,4 +1086,5 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
+    sys.dont_write_bytecode = True
     sys.exit(main(sys.argv[1:]))

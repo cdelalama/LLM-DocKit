@@ -4,6 +4,14 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.34.3] - 2026-12-24
+
+### Fixed
+
+- Count Python startup in the session budget on Linux. On the verified
+  DEV route check both toolkit branches with one GitHub read. Keep the
+  manual Git checks available if a client cannot verify the result.
+
 ## [4.34.2] - 2026-12-24
 
 ### Fixed

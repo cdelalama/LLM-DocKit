@@ -324,6 +324,13 @@ the source, follow its longer `check-sources --project PATH` instruction.
 Run that command in the trusted central toolkit. Client installation and
 trust are per host. A source receipt alone cannot guarantee a client notice.
 
+On DEV with the verified Git launcher, the installed system GitHub CLI
+can read both published commit IDs in one fixed GraphQL query. The query
+names only LLM-DocKit and ForgeOS on GitHub. It sends no project name,
+local content or paths. It requires both approved origins and checks
+repository identities, main refs and commit IDs. Other hosts and the
+manual check use Git. A failed read leaves the affected source unknown.
+
 A successful full sync records its scope in `.dockit-version.json`. Commit this
 file with the project. Verify it from the trusted toolkit with
 `python3 scripts/dockit-adoption.py --project PATH`. The record identifies the

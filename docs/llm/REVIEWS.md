@@ -1,3 +1,22 @@
+## 2026-12-24 - DocKit 4.34.3 session timing
+
+Independent `claude-opus-5-6` at high effort reviewed this Codex source,
+the operator text and supplied evidence. R38 advised on timing after six
+of forty DEV entry checks exceeded five seconds. With the Git-only timing
+prototype, thirteen of twenty checks needed manual verification. The
+paired read needed it once in twenty trials. R39 returned SOURCE_GO and
+COMMON_GO on `eb24b191ea30bdc54d495d8c280523ec5e58c5ed` before this receipt.
+R39 strict capture
+`e6dfb4b6575b2dd064661a2dba906252817e4131c36c1b0e361dabb324be711c`.
+Owner source-only packet
+`16a8475f6d7339ea9d3c33585ab464aac82804bdf1ceb540fd8e749a0d605273`.
+
+Session and version checks passed. The author verified 133 notice checks,
+161 validator tests, 16 adoption tests, 26 recovery tests and the stop and
+bootstrap suites. Live delivery requires a separate check on the installed
+client. Timing depends on host load, including the time to start Python.
+No edited user commands, new trust, adopter or runtime approval.
+
 ## 2026-12-24 - DocKit 4.34.2 session entry
 
 Codex authored the changes. Independent `claude-opus-5-6` at high effort

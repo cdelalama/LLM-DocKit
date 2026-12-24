@@ -379,6 +379,63 @@ def main() -> int:
         check("hook fast path rejects writes", not mod.hook_read(("fetch", "origin"))
               and not mod.hook_read(("show", "HEAD:VERSION")))
 
+        # Only a well-identified commit on the actual main branch counts.
+        def reference(name, letter):
+            return dict(nameWithOwner="cdelalama/" + name, ref=dict(
+                name="main", prefix="refs/heads/", target=dict(__typename="Commit", oid=letter * 40)))
+
+        def read_pair(payload):
+            with patch.dict(os.environ, GH_HOST="invalid", GH_DEBUG="api", GITHUB_TOKEN="fixture",
+                            GIT_CONFIG_GLOBAL="stray"), patch.object(
+                    mod, "read_command", return_value=json.dumps(payload).encode()) as read:
+                result = mod.github_heads()
+                cmd, _, runtime = read.call_args.args
+                assert cmd == ["/usr/bin/gh", "api", "--hostname", "github.com", "graphql",
+                               "-f", "query=" + mod.GITHUB_MAINS]
+                assert read.call_args.kwargs["cwd"] == mod.DOCKIT_ROOT
+                assert not {"GH_HOST", "GH_DEBUG", "GITHUB_TOKEN", "GIT_CONFIG_GLOBAL"}.intersection(runtime)
+                assert runtime["GH_PROMPT_DISABLED"] == "1"
+                return result
+
+        refs = dict(dockit=reference("LLM-DocKit", "a"), forgeos=reference("forgeos", "b"))
+        check("both exact main commit IDs in one fixed read",
+              read_pair(dict(data=refs)) == {"LLM-DocKit": "a" * 40, "ForgeOS": "b" * 40})
+        for path, value in [(("nameWithOwner",), "other/LLM-DocKit"),
+                            (("ref", "name"), "master"), (("ref", "prefix"), "refs/tags/"),
+                            (("ref", "target", "oid"), "abc"), (("ref", "target", "__typename"), "Tag")]:
+            altered = json.loads(json.dumps(refs))
+            item = altered["dockit"]
+            for field in path[:-1]:
+                item = item[field]
+            item[path[-1]] = value
+            check("reject incorrect " + ".".join(path), read_pair(dict(data=altered)) == {"ForgeOS": "b" * 40})
+        check("partial errors isolate the affected toolkit",
+              read_pair(dict(data=refs, errors=[{"path": ["forgeos", "ref"]}])) == {"LLM-DocKit": "a" * 40})
+        check("unattributed API errors never verify a release",
+              not read_pair(dict(data=refs, errors=[{}])) and not read_pair(None))
+        with patch.object(mod, "read_command", side_effect=subprocess.TimeoutExpired("test", 0.1)):
+            check("GitHub timeouts do not establish any revision", not mod.github_heads())
+        with patch.object(mod, "DOCKIT_ROOT", Path.home() / "src/LLM-DocKit"), \
+                patch.object(mod, "read_git", return_value="/usr/bin/git"), \
+                patch.object(mod.shutil, "which", return_value="/usr/bin/gh"), \
+                patch.object(mod, "github_heads", return_value={}) as fetch_pair, \
+                mod.ThreadPoolExecutor(max_workers=2) as pool:
+            specs = mod.toolkits()
+            check("manual route remains on Git", mod.shared_read(specs, pool) is None)
+            with patch.object(mod, "HOOK_DEADLINE", time.monotonic() + 2):
+                with patch.object(mod, "require_approved_origin", side_effect=ValueError("alternate origin")):
+                    check("paired API read cannot bypass a changed origin",
+                          mod.shared_read(specs, pool) is None and not fetch_pair.called)
+                with patch.object(mod, "require_approved_origin") as origin:
+                    job = mod.shared_read(specs, pool)
+                    if Path("/usr/bin/gh").resolve() == Path("/usr/bin/gh"):
+                        check("paired read first verifies both origins",
+                              job is not None and job.result() == {} and origin.call_count == 2 and fetch_pair.call_count == 1)
+        with patch.object(mod, "_IMPORT_TIME", time.monotonic() - 0.5):
+            check("the budget includes startup", mod.process_start() <= mod._IMPORT_TIME)
+        with patch.object(Path, "read_bytes", side_effect=OSError("no proc")):
+            check("clock fallback is portable", mod.process_start() == mod._IMPORT_TIME)
+
         with tempfile.TemporaryDirectory(prefix="notice source ", dir=tmp) as path:
             base = Path(path)
             donor, main, project = base / "remote", base / "primary", base / "project with spaces"
