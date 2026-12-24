@@ -1,0 +1,10 @@
+{
+  "artifacts": [],
+  "branch": "",
+  "id": "notice-budget-20261224",
+  "next_step": "Measure installed delivery after publication and verify the release in each authorized adopter. Retire this integrated checkout.",
+  "project": "LLM-DocKit",
+  "purpose": "Deliver update prompts within the installed session deadline and keep the fallback actionable.",
+  "schema": 1,
+  "state": "closed"
+}

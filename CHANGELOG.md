@@ -4,6 +4,15 @@ All notable changes to this scaffold are documented in this file.
 
 This project follows Semantic Versioning (SemVer): MAJOR.MINOR.PATCH.
 
+## [4.34.2] - 2026-12-24
+
+### Fixed
+
+- Bound the update notice to the client deadline. Check both approved
+  origins in parallel and provide a longer manual check when needed.
+- Start project hooks from the declared root even in a subdirectory.
+- Ask agents to prepend HISTORY entries and preserve older evidence.
+
 ## [4.34.1] - 2026-12-24
 
 ### Fixed

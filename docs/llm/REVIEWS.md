@@ -1,3 +1,26 @@
+## 2026-12-24 - DocKit 4.34.2 session entry
+
+Codex authored the changes. Independent `claude-opus-5-6` at high effort
+reviewed the supplied changes, checks and operator text. R35 advised on
+the five-second deadline. R36 reviewed the initial patch. R37 returned
+SOURCE_GO and COMMON_GO for `be0698f05830b526d51e06ca773e71ada53d5d8a` before this
+receipt. R37 strict capture
+`d52ea78c937687120e772d4ba92e94ebbf665fce6fb0d211824915992cb2a2da`.
+Owner source-only packet
+`528aac5487f37a80eb4815f5597d163ba26f88c76cd0801be568660b0790c632`.
+
+Session validation passed. The author verified 119 notice checks, 161
+validator tests, 16 adoption tests, 26 recovery tests and the bootstrap
+and stop suites. One stop fixture exceeded its four-second start window.
+The unchanged suite passed on repeat. Report live timing separately.
+A verified upgrade
+decision remains supervised. Check trusted commands in each client and
+preserved files in each project. No adopter, trust or runtime approval.
+
+Keep the pre-commit version-check exit handling, path exclusions and
+`update_triggers` evaluation open for separate review. During supervised
+adoption inspect project configuration and run the version check directly.
+
 ## 2026-12-24 - DocKit 4.34.1 continuity review
 
 Codex authored the fix. Independent `claude-opus-5-6` at high effort

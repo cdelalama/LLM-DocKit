@@ -1,5 +1,6 @@
 # Parent-owned task workspaces
 
+- [notice-budget-20261224](work/notice-budget-20261224.json): closed; Deliver update prompts within the installed session deadline and keep the fallback actionable.
 - [shared-resume-20261223](work/shared-resume-20261223.json): closed; Publish portable topic recovery, safe update prompts and verified adoption.
 - [toolkit-freshness-on-session-20261211](work/toolkit-freshness-on-session-20261211.json): closed; Replace periodic update discovery with a bounded session entry check
 - [dual-toolkit-refresh-20261211](work/dual-toolkit-refresh-20261211.json): closed; Verify and report approved DocKit and ForgeOS updates from every adopted session

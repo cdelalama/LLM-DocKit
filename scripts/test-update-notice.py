@@ -85,7 +85,7 @@ def main() -> int:
         managed = "scripts/dockit-leftovers.py"
         (root / "dockit-sync-manifest.yml").write_text(f"schema_version: 1\nfiles:\n- path: {managed} strategy: copy\n")
         (root / managed).write_text("approved\n")
-        git(root, "add", "dockit-sync-manifest.yml", managed)
+        git(root, "add", "dockit-sync-manifest.yml", managed, "VERSION")
         git(root, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-qm", "approved")
         pin = git(root, "rev-parse", "HEAD")
         git(root, "update-ref", "refs/remotes/origin/main", pin)
@@ -327,6 +327,151 @@ def main() -> int:
             check("verify is type-sensitive", False)
         except ValueError:
             check("verify is type-sensitive", True)
+
+
+        # Timeouts are advisory. A hung reader must not leave a helper alive.
+        import contextlib
+        import io
+        import time
+        from unittest.mock import patch
+
+        stalled = tmp / "stalled"
+        stalled.mkdir()
+        (stalled / "git").write_text("#!/bin/sh\n(sleep 1 && echo leaked >\"$LEAK\") &\nwait\n")
+        (stalled / "git").chmod(0o700)
+        leak = tmp / "leaked"
+        with patch.dict(os.environ, PATH=str(stalled) + ":" + os.environ["PATH"],
+                        LEAK=str(leak), XDG_STATE_HOME=str(tmp / "budget")):
+            def timed_hook(cwd, source="startup"):
+                msg = json.dumps(dict(session_id="test-budget", cwd=str(cwd), source=source))
+                started = time.monotonic()
+                with patch.object(sys, "stdin", io.StringIO(msg)), contextlib.redirect_stdout(io.StringIO()) as buf:
+                    result = mod.main(["hook", "--event", "start"])
+                return result, time.monotonic() - started, buf.getvalue()
+
+            with patch.object(mod, "HOOK_BUDGET", 0.18):
+                rc, elapsed, out = timed_hook(proj)
+                check("a hung Git process triggers the manual route", rc == 0 and elapsed < 5
+                      and "unverified" in out and "check-sources --project" in out)
+            time.sleep(1.1)
+            check("the timed-out child group is gone", not leak.exists())
+
+        with patch.dict(os.environ, HOME=str(tmp / "fake-launcher")):
+            wrapper = Path.home() / ".local/bin/git"
+            wrapper.parent.mkdir(parents=True)
+            wrapper.write_text("#!/bin/sh\nexit 1\n")
+            wrapper.chmod(0o700)
+            helper = Path.home() / ".local/libexec/home-infra/dev-git.py"
+            helper.parent.mkdir(parents=True)
+            helper.write_text("# disposable policy")
+            with patch.dict(os.environ, PATH=str(wrapper.parent) + ":" + os.environ["PATH"]):
+                mod.read_git.cache_clear()
+                check("unrecognized Git launchers stay on PATH", mod.read_git() == "git")
+                if os.access("/usr/bin/git", os.X_OK):
+                    with patch.object(mod, "DEV_GIT_LAUNCHER", mod.hashlib.sha256(wrapper.read_bytes()).hexdigest()), \
+                            patch.object(mod, "DEV_GIT_POLICY", mod.hashlib.sha256(helper.read_bytes()).hexdigest()):
+                        mod.read_git.cache_clear()
+                        check("matching launcher and policy enable native reads", mod.read_git() == "/usr/bin/git")
+                        helper.write_text("# changed policy")
+                        mod.read_git.cache_clear()
+                        check("changed policy disables native reads", mod.read_git() == "git")
+                mod.read_git.cache_clear()
+        check("hook fast path rejects writes", not mod.hook_read(("fetch", "origin"))
+              and not mod.hook_read(("show", "HEAD:VERSION")))
+
+        with tempfile.TemporaryDirectory(prefix="notice source ", dir=tmp) as path:
+            base = Path(path)
+            donor, main, project = base / "remote", base / "primary", base / "project with spaces"
+            for repo in (donor, project):
+                repo.mkdir()
+                git(repo, "init", "-qb", "main")
+                git(repo, "config", "user.name", "Toolkit test")
+                git(repo, "config", "user.email", "toolkit@example.invalid")
+            (donor / "VERSION").write_text("2.0.0\n")
+            git(donor, "add", ".")
+            git(donor, "commit", "-qm", "approved")
+            git(base, "clone", "-q", str(donor), str(main))
+            (main / "scripts").mkdir()
+            checker = SOURCE.with_name("dockit-adoption.py")
+            shutil.copyfile(checker, main / "scripts" / checker.name)
+            record = dict(schema=1, mode="full", version="1.0.0", source="a" * 40,
+                          owner_files=[], excluded_sections=[], managed_sha256="b" * 64)
+            (project / "LLM_START_HERE.md").write_text("test\n")
+            (project / ".dockit-enabled").touch()
+            receipt = project / ".dockit-version.json"
+            receipt.write_text(json.dumps(record))
+            git(project, "add", ".")
+            git(project, "commit", "-qm", "adopt")
+            linked_project = base / "other checkout"
+            git(project, "worktree", "add", "-q", "--detach", str(linked_project), "HEAD")
+            (project / "docs").mkdir()
+            spec = ("LLM-DocKit", main, str(donor))
+            missing = ("ForgeOS", base / "missing", "unknown")
+            with patch.dict(os.environ, XDG_STATE_HOME=str(base / "private")), \
+                    patch.object(mod, "DOCKIT_ROOT", main), \
+                    patch.object(mod, "SCRIPT", main / "scripts" / SOURCE.name), \
+                    patch.object(mod, "toolkits", lambda: (spec, missing)):
+                offer = "¿Actualizo DocKit de 1.0.0 a 2.0.0"
+                rc, elapsed, out = timed_hook(project / "docs")
+                check("verified lag prompts despite unavailable ForgeOS",
+                      rc == 0 and elapsed < 5 and offer in out and "already approved" in out
+                      and "ForgeOS:" in out and json.loads(receipt.read_text()) == record, out)
+                with mod.State():
+                    rc, elapsed, out = timed_hook(project)
+                    check("busy lock is bounded and never grants a decision",
+                          rc == 0 and elapsed < 5 and "unverified" in out and offer not in out, out)
+                with mod.State(), patch.object(mod, "check_published_toolkits", side_effect=lambda **kw: print("offered")):
+                    check("a later lock failure cannot retract a delivered result",
+                          timed_hook(project)[2] == "offered\n")
+                    check("a known non-project gets no lock warning", timed_hook(plain)[2] == "")
+                (main / "VERSION").write_text("3.0.0\n")
+                out = timed_hook(project)[2]
+                check("uncommitted toolkit VERSION cannot authorize an offer",
+                      "¿Actualizo" not in out and "unverified" in out and "central source is current" not in out)
+                (main / "VERSION").write_text("2.0.0\n")
+                git(main, "config", "url." + str(base / "elsewhere") + ".insteadOf", str(donor))
+                out = timed_hook(project)[2]
+                check("a rewritten effective origin is unverified",
+                      offer not in out and "unverified" in out and "central source is current" not in out)
+                git(main, "config", "--unset-all", "url." + str(base / "elsewhere") + ".insteadOf")
+                git(main, "remote", "set-url", "origin", str(base / "elsewhere"))
+                out = timed_hook(project)[2]
+                check("a different configured origin is unverified", offer not in out and "unverified" in out)
+                git(main, "remote", "set-url", "origin", str(donor))
+                mod.defer(project, "2.0.0")
+                out = timed_hook(linked_project, "resume")[2]
+                check("resume respects an explicit per-clone release deferral",
+                      offer not in out and "deferred for the clone" in out)
+                (donor / "VERSION").write_text("2.1.0\n")
+                git(donor, "commit", "-qam", "newer")
+                out = timed_hook(project)[2]
+                check("remote ahead of central checkout precludes offer",
+                      "¿Actualizo" not in out and "unverified" in out and "differs from GitHub" in out)
+                git(main, "pull", "--ff-only")
+                with contextlib.redirect_stdout(io.StringIO()) as buf, patch.object(mod, "toolkits", lambda: (spec,)):
+                    status = mod.main(["check-sources", "--project", str(project)])
+                check("manual route offers and signals a newer release",
+                      status == 3 and "¿Actualizo DocKit de 1.0.0 a 2.1.0" in buf.getvalue())
+                with patch.object(mod, "toolkit_status", lambda: ("", ["unknown source"])), \
+                        contextlib.redirect_stdout(io.StringIO()) as output:
+                    mod.emit_toolkit_notice("test-budget")
+                    mod.emit_toolkit_notice("test-budget")
+                check("failure warning is shown once", output.getvalue().count("unknown source") == 1)
+                with mod.State() as st:
+                    check("failed comparison is not saved", "toolkits/test-budget" not in st.data)
+
+            # A project hook sees the declared root even from another directory.
+            settings = json.loads((SOURCE.parents[1] / ".claude/settings.json").read_bytes())
+            (project / "scripts").mkdir()
+            for item, name, mode in zip(settings["hooks"]["SessionStart"][0]["hooks"],
+                                        ("bootstrap-context", "session-gate"), ("--json", "--start")):
+                helper = project / "scripts" / ("dockit-" + name + ".sh")
+                helper.write_text('test "$1" = "$MODE" && test "$2" = "--project" && '
+                                  'test "$3" = "$CLAUDE_PROJECT_DIR" && echo received\n')
+                result = subprocess.run(["sh", "-c", item["command"]], cwd=project / "docs", capture_output=True,
+                                        env={**env, "CLAUDE_PROJECT_DIR": str(project), "MODE": mode})
+                check(name + " is rooted even with spaces",
+                      result.returncode == 0 and result.stdout == b"received\n" and item["timeout"] == 15)
 
         # A published source update is safe to apply only to the clean primary.
         with tempfile.TemporaryDirectory(prefix="toolkit-refresh-", dir=tmp) as fixture:

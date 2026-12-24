@@ -12,7 +12,7 @@ Existing roadmap, client qualification, Windows path review, DF-058 and
 recovery obligations retain their owners. See `docs/llm/HANDOFF.md` and
 `docs/archive/ONBOARDING_OWNER_STATUS_BEFORE_2026-11-26.md` for prior work.
 
-<!-- doc-version: 4.34.1 -->
+<!-- doc-version: 4.34.2 -->
 
 # LLM Start Guide - <PROJECT_NAME>
 
@@ -189,7 +189,7 @@ truncation, task closure or renewal of permissions.
 <!-- DOCKIT-TEMPLATE:START doc-update-rules -->
 ### Documentation Update Rules
 - Update docs/llm/HANDOFF.md every time you make a change.
-- Append an entry to docs/llm/HISTORY.md in every session.
+- Prepend an entry to docs/llm/HISTORY.md in every session.
 - HISTORY format defaults to `any`: either `- YYYY-MM-DD - <LLM_NAME> - ...` or `YYYY-MM-DD - <LLM_NAME> - ...` is accepted. Set top-level `history_format: dash` or `history_format: no-dash` in `.dockit-config.yml` when a project wants strict enforcement.
 - Projects with a phase-based roadmap can opt into semantic phase drift checks with `.dockit-config.yml` `orientation_drift.enabled: true`; this fails when entry docs describe a completed roadmap phase as "next".
 - Put long-form rationale in docs/llm/DECISIONS.md and link to it from HANDOFF.
@@ -336,7 +336,7 @@ Keep this section synchronized with the "Current Status" block in docs/llm/HANDO
 ## LLM-to-LLM Communication
 When handing off to another LLM:
 1. Update docs/llm/HANDOFF.md with the current state and next steps.
-2. Append an entry to docs/llm/HISTORY.md following the required format.
+2. Prepend an entry to docs/llm/HISTORY.md following the required format.
 3. Ensure the snapshot in this file matches the latest status.
 <!-- DOCKIT-TEMPLATE:END llm-communication -->
 

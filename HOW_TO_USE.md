@@ -318,6 +318,12 @@ examples and recovery checks. A question about a verified newer release is
 a choice for this project. A standing approval or a recorded deferral already
 answers it. Never ask the operator to recover an earlier conversation.
 
+The optional trusted POSIX entry hook checks the published revision on
+startup and resume within the client's five seconds. If it cannot verify
+the source, follow its longer `check-sources --project PATH` instruction.
+Run that command in the trusted central toolkit. Client installation and
+trust are per host. A source receipt alone cannot guarantee a client notice.
+
 A successful full sync records its scope in `.dockit-version.json`. Commit this
 file with the project. Verify it from the trusted toolkit with
 `python3 scripts/dockit-adoption.py --project PATH`. The record identifies the

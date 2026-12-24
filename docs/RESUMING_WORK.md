@@ -6,10 +6,15 @@
    authorized session. Preserve local changes, other worktrees and the parent
    ledger. An old checkout can still read the fetched Git blobs.
 2. Check the trusted central DocKit release and the project's adoption.
-   On an installed host use the central `scripts/dockit-update-notice.py
-   check-sources` and `python3 scripts/dockit-adoption.py --project PATH`
-   from the trusted toolkit. A client without a hook follows this same
-   manual rule. Compare the published toolkit VERSION with the project
+   From the trusted toolkit on an installed POSIX host, run
+   `python3 -I scripts/dockit-update-notice.py check-sources --project PATH`.
+   Use this longer check if startup times out or the client has no trusted
+   hook. Read each result. Exit 0 means the checks matched, 1 means
+   something was unverified, and 3 reports a difference. A separate
+   ForgeOS problem can coexist with a verified DocKit offer.
+   Check local files with `python3 scripts/dockit-adoption.py --project PATH`.
+   On other clients follow the same steps manually. Compare the
+   published toolkit VERSION with the project
    record, then inspect the relevant managed files. A missing record,
    different hash, unavailable origin or newer project needs investigation.
    Never assume it is safe to upgrade or downgrade.

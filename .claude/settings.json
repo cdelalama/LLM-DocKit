@@ -5,13 +5,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh -c 'if [ -x scripts/dockit-bootstrap-context.sh ]; then scripts/dockit-bootstrap-context.sh --json; fi'",
-            "timeout": 5
+            "command": "exec sh \"${CLAUDE_PROJECT_DIR:?}/scripts/dockit-bootstrap-context.sh\" --json --project \"$CLAUDE_PROJECT_DIR\"",
+            "timeout": 15
           },
           {
             "type": "command",
-            "command": "sh -c 'if [ -x scripts/dockit-session-gate.sh ]; then scripts/dockit-session-gate.sh --start; fi'",
-            "timeout": 5
+            "command": "exec sh \"${CLAUDE_PROJECT_DIR:?}/scripts/dockit-session-gate.sh\" --start --project \"$CLAUDE_PROJECT_DIR\"",
+            "timeout": 15
           }
         ]
       }
